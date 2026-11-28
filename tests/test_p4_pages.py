@@ -176,20 +176,18 @@ def test_tutorial_every_frame_paints(qtbot):
 
 
 
-def test_tutorial_has_no_navigation_buttons(qtbot, state):
-    from PySide6.QtWidgets import QPushButton
-    from ecdsa_edu.gui.tutorial.tutorial_tab import TutorialTab
+def test_tutorial_adventure_cards_open_pages(qtbot, state):
+    from ecdsa_edu.gui.tutorial.tutorial_tab import QuestCard, TutorialTab
     requested = []
     state.pageRequested.connect(requested.append)
     tab = TutorialTab(state)
     qtbot.addWidget(tab)
-    for button in tab.findChildren(QPushButton):
-        if button.isEnabled():
-            button.click()
+    cards = tab.findChildren(QuestCard)
+    assert cards
+    for card in cards:
+        card.click()
     qtbot.wait(50)
-    assert requested == []
-    order = tab.order_label.text()
-    assert order.index("Keys") < order.index("Sign") < order.index("Verify")
+    assert requested and all(isinstance(page, str) and page for page in requested)
 
 
 # --- Overview -----------------------------------------------------------------------
