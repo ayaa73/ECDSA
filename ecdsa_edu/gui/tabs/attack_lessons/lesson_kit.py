@@ -11,7 +11,7 @@ import time
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import (
-    QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
+    QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
     QSizePolicy, QVBoxLayout, QWidget,
 )
 
@@ -21,6 +21,17 @@ SERIF = "Georgia"
 TYPE_FAMILIES = ["Special Elite", "Courier New", "Consolas", "Menlo", "DejaVu Sans Mono", "monospace"]
 TYPE_CSS = '"Special Elite", "Courier New", Consolas, Menlo, "DejaVu Sans Mono", monospace'
 GOLD = QColor("#E8B13C")
+
+
+class PageScrollComboBox(QComboBox):
+    """Keep a closed dropdown from stealing the page's mouse-wheel scroll."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        if self.view().isVisible():
+            super().wheelEvent(event)
+        else:
+            # Ignoring the event lets the lesson's outer scroll area receive it.
+            event.ignore()
 
 
 def colors() -> dict:

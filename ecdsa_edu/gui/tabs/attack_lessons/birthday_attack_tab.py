@@ -10,7 +10,7 @@ from collections import deque
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
-    QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget,
+    QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
 from ecdsa_edu.core.birthday import (
@@ -23,7 +23,8 @@ from ecdsa_edu.core.birthday import (
 )
 
 from .lesson_kit import (
-    BarChart, CollisionCard, Ladder, LessonPage, N, ProbBar, RingWidget, card, colors, eq, label, sci, scroll_log,
+    BarChart, CollisionCard, Ladder, LessonPage, N, PageScrollComboBox, ProbBar, RingWidget, card, colors, eq,
+    label, sci, scroll_log,
 )
 
 HASHES = {"SHA-256": "sha256", "SHA-1": "sha1"}
@@ -197,7 +198,7 @@ class BirthdayAttackTab(LessonPage):
         self.ring.setFixedHeight(460)
         lay.addWidget(self.ring, 0, Qt.AlignmentFlag.AlignHCenter)
         ctl = QHBoxLayout()
-        self.alg = QComboBox()
+        self.alg = PageScrollComboBox()
         self.alg.addItems(list(HASHES))
         self.bits = self._slider(4, 20, 7)
         self.bits_v = QLabel("7 bits")

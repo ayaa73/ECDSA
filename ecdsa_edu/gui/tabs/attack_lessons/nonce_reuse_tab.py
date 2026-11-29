@@ -1,7 +1,7 @@
 """Learn page: ECDSA nonce reuse, step by step (PySide6).
 
-The live demo uses the app's own back end (``sign`` with a supplied k, ``generate_k_candidates`` for real
-RFC 6979 nonces, and ``recover_from_nonce_reuse``), so what you see is what your Sign page would produce.
+The live demo uses the app's own back end (``sign`` with a supplied k and
+``recover_from_nonce_reuse``), so what you see is what your Sign page would produce.
 Page contract: ``NonceReuseTab(state)``, ``set_curve(curve)``, ``HELP``.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from secrets import randbelow, token_hex
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QGridLayout, QHeaderView, QHBoxLayout, QPushButton,
+    QAbstractItemView, QGridLayout, QHeaderView, QHBoxLayout, QPushButton,
     QSizePolicy, QTableWidget, QTableWidgetItem, QVBoxLayout,
 )
 
@@ -20,7 +20,6 @@ from ecdsa_edu.core.curve import scalar_mult
 from ecdsa_edu.core.curves_registry import get_curve
 from ecdsa_edu.core.hashing import hash_message
 from ecdsa_edu.core.keys import generate_keypair
-from ecdsa_edu.core.rfc6979 import generate_k_candidates
 from ecdsa_edu.core.sign import sign
 
 from .lesson_kit import AskRow, LessonPage, N, RingWidget, card, colors, eq, label, scroll_log
@@ -108,7 +107,21 @@ class NonceReuseTab(LessonPage):
                           "result against Q.)", "dim"))
         self._demo(s)
 
-        s = self.section(5, "Why this is a bug, not bad luck")
+        s = self.section(5, "The fix: deterministic k with RFC 6979")
+        s.addWidget(label("<b>RFC 6979</b> avoids depending on a random-number generator for each signature. It derives k with "
+                          "HMAC from the private key d and the message hash e. The attack simulator above stays in random mode so "
+                          "the tiny toy curve does not make RFC 6979 look unsafe."))
+        s.addWidget(eq("same private key + same message → same k → <b>identical signature (safe)</b><br>"
+                       "same private key + different message → unrelated k → <b>no reuse in practice</b>"))
+        s.addWidget(label("Signing the same message again is harmless: e₁ = e₂ and s₁ = s₂, so there are not two independent "
+                          "equations for recovering the key. For different messages on a real 256-bit curve, an RFC 6979 nonce "
+                          "repeat is effectively impossible."))
+        c, lay = card("noteCard")
+        lay.addWidget(label("<b>The practical rule:</b> use a tested RFC 6979 implementation. Never invent a nonce generator, "
+                            "reuse k across different message hashes, or reveal even part of k."))
+        s.addWidget(c)
+
+        s = self.section(6, "Why this is a bug, not bad luck")
         s.addWidget(label(f"Could the same k come up by chance? Yes, with the same square-root effect as the birthday attack: with "
                           f"<b>K</b> possible values of k, about {N('1.1774 × √K')} signatures give a 50% chance of a repeat. That is "
                           "about 10 signatures on toy-97, but:"))
@@ -140,7 +153,8 @@ class NonceReuseTab(LessonPage):
             table.setRowHeight(row, 36)
         table.setFixedHeight(196)
         s.addWidget(table)
-        s.addWidget(label("On a real curve a chance repeat never happens. Real incidents come from <b>implementation faults</b>: a constant "
+        s.addWidget(label("On a real curve a chance repeat is effectively impossible in practice. Real incidents come from "
+                          "<b>implementation faults</b>: a constant "
                           "or low-entropy random-number generator, or a library that reuses k. Famous cases include the 2010 PlayStation 3 "
                           "signing key leak and weak random numbers in some Android Bitcoin wallets in 2013."))
         s.addWidget(label("<b>Typical causes:</b><br>• a broken random-number generator, or too little entropy when a device starts up;<br>"
@@ -149,24 +163,6 @@ class NonceReuseTab(LessonPage):
                           "• a faulty home-made deterministic-nonce scheme."))
         s.addWidget(label("An exact repeat is not even required. <b>Biased, predictable or partly leaked</b> nonces can also give the key "
                           "away: with enough signatures, lattice techniques can recover d. So the rule covers revealing <i>part</i> of k too."))
-
-        s = self.section(6, "The fix: derive k from the key and the message")
-        s.addWidget(label("<b>RFC 6979</b> removes the random-number generator from signing. It computes k with HMAC from the private "
-                          "key d and the message hash e. Two consequences:"))
-        s.addWidget(eq("same message → same k → <b>identical signature</b> (harmless)<br>different message → different k (no reuse)"))
-        s.addWidget(label("Try the “Deterministic k (RFC 6979)” mode in step 4 and press <b>Sign the same message twice</b>: the signatures "
-                          "match and nothing leaks. The demo uses your app’s real RFC 6979 code. (On toy-97 with n = 79, two different "
-                          "messages can still land on the same k by chance, which is why the demo can still end in a recovery there. On a "
-                          "real curve that would take about 2<sup>128</sup> signatures.)"))
-        s.addWidget(label("Why signing one message twice is safe: then e₁ = e₂ and s₁ = s₂, so the recovery formula becomes k = 0 / 0, which "
-                          "says nothing. Reuse is only dangerous across <b>different</b> message hashes."))
-        s.addWidget(label("A sound construction k = F(d, e) must make sure that:<br>• the same (d, e) always gives the same k;<br>"
-                          "• different messages give unrelated nonces;<br>• outsiders cannot calculate k;<br>"
-                          "• no fresh randomness is needed for each signature."))
-        s.addWidget(label("Use a well-tested cryptographic library for this; application code should never invent its own nonce method."))
-        c, lay = card("noteCard")
-        lay.addWidget(label("<b>The rule:</b> for different message hashes, never use the same ECDSA nonce, and never reveal even part of it."))
-        s.addWidget(c)
 
         s = self.section(7, "Nonce reuse versus a birthday attack")
         g = QGridLayout()
@@ -204,11 +200,8 @@ class NonceReuseTab(LessonPage):
 
     # ------------------------------------------------------------------------------------ the demo
     def _demo(self, section):
-        self.mode = QComboBox()
-        self.mode.addItems(["Random k each time", "Deterministic k (RFC 6979)"])
-        section.addWidget(self.mode)
-        self.mode_note = label("", "dim")
-        section.addWidget(self.mode_note)
+        section.addWidget(label("Alice draws a fresh random k for every signature. Use the broken-RNG button to force the unsafe "
+                                "case and repeat the previous k.", "dim"))
         c, lay = card()
         top = QHBoxLayout()
         self.ring = RingWidget(self.curve.n - 1, self._center)
@@ -219,9 +212,8 @@ class NonceReuseTab(LessonPage):
         self.b_new.setProperty("primary", True)
         self.b_run = QPushButton("▶ Run until r repeats")
         self.b_bug = QPushButton("🐞 Broken RNG: reuse last k")
-        self.b_same = QPushButton("Sign the same message twice")
         self.b_reset = QPushButton("↺ Reset")
-        for b in (self.b_new, self.b_run, self.b_bug, self.b_same, self.b_reset):
+        for b in (self.b_new, self.b_run, self.b_bug, self.b_reset):
             right.addWidget(b)
         right.addWidget(label("<b>What the attacker sees</b>", "dim"))
         self.q_lab = label("", "dim")
@@ -242,9 +234,7 @@ class NonceReuseTab(LessonPage):
         self.b_new.clicked.connect(lambda: self.sign_one(self._msg()))
         self.b_run.clicked.connect(self._toggle_run)
         self.b_bug.clicked.connect(self._broken_rng)
-        self.b_same.clicked.connect(self._same_twice)
         self.b_reset.clicked.connect(self.reset_demo)
-        self.mode.currentIndexChanged.connect(lambda _: self.reset_demo())
 
     def _center(self):
         if self.done:
@@ -266,11 +256,8 @@ class NonceReuseTab(LessonPage):
                 w.deleteLater()
         self.ring.reset(self.curve.n - 1)
         self.result_prompt.hide()
-        for b in (self.b_new, self.b_run, self.b_bug, self.b_same):
+        for b in (self.b_new, self.b_run, self.b_bug):
             b.setEnabled(True)
-        self.mode_note.setText("Alice draws a fresh random k for every signature." if self.mode.currentIndex() == 0 else
-                               "k comes from the app’s RFC 6979 code: the same message always gets the same k, a different message "
-                               "normally gets a different k.")
         self.q_lab.setText(f"Q = {N(str(self.pub.Q))}, n = {N(self.curve.n)}")
         self._render_rows()
 
@@ -292,12 +279,6 @@ class NonceReuseTab(LessonPage):
             self.b_run.setText("❚❚ Pause")
             self.timer.start(170)
 
-    def _same_twice(self):
-        m = self._msg()
-        self.sign_one(m)
-        if not self.done:
-            self.sign_one(m)
-
     def _broken_rng(self):
         if not self.rows:
             self.sign_one(self._msg())
@@ -311,10 +292,8 @@ class NonceReuseTab(LessonPage):
         e = hash_message(data, curve, HASH)
         if forced_k:
             ks = iter([forced_k])
-        elif self.mode.currentIndex() == 0:
-            ks = _random_ks(n)
         else:
-            ks = generate_k_candidates(self.priv.d, e, n, HASH)  # real RFC 6979
+            ks = _random_ks(n)
         sig = k = None
         for k in ks:
             try:
@@ -380,7 +359,7 @@ class NonceReuseTab(LessonPage):
         self.done = (prev["k"] == row["k"], f"k = {row['k']}" if prev["k"] == row["k"] else f"k = {prev['k']} and {row['k']}")
         self.timer.stop()
         self.b_run.setText("▶ Run until r repeats")
-        for b in (self.b_new, self.b_run, self.b_bug, self.b_same):
+        for b in (self.b_new, self.b_run, self.b_bug):
             b.setEnabled(False)
         self.ring.collide(prev["k"] - 1, row["k"] - 1)
         self.reveal = {prev["i"], row["i"]}
