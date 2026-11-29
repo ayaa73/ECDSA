@@ -482,8 +482,8 @@ class TutorialTab(QWidget):
         self.frame_text.setObjectName("frameText")
         self.frame_text.setWordWrap(True)
         self.frame_text.setMinimumHeight(44)
-        self.prev_button = QPushButton("◀ Previous")
-        self.next_button = QPushButton("Next ▶")
+        self.prev_button = QPushButton("Previous")
+        self.next_button = QPushButton("Next")
         self.prev_button.clicked.connect(lambda *_: self.show_frame(self.canvas.frame - 1))
         self.next_button.clicked.connect(lambda *_: self.show_frame(self.canvas.frame + 1))
         nav = QHBoxLayout()
@@ -770,6 +770,7 @@ class TutorialTab(QWidget):
         self.cheer.setVisible(all(self._done.values()))
 
     def _update_demo_buttons(self, busy: bool = False) -> None:
+        self.message_edit.setReadOnly(busy)
         self.keys_button.setEnabled(not busy)
         self.sign_button.setEnabled(not busy and self._demo_keys is not None)
         self.verify_button.setEnabled(not busy and self._demo_sig is not None)
@@ -845,32 +846,28 @@ class TutorialTab(QWidget):
         self._refresh_badges()
         self._update_demo_buttons()
 
-    def _tamper_that_fails(self, text: str) -> tuple[str, str]:
-        """Like tamper_text, but guaranteed to break the signature. The practice curve is so small (about 19
-        values) that a wrong signature verifies by luck roughly 1 time in 19, which would ruin the demo. So
-        try changes outward from the middle of the message until one really fails to verify."""
+    @staticmethod
+    def _tamper_and_verify(pub: Any, sig: Any, text: str) -> tuple[bool, str, str]:
+        """Try nearby edits if the first edit happens to verify on the practice curve."""
         changed, what = tamper_text(text)
-        if not text or self._demo_keys is None or self._demo_sig is None:
-            return changed, what
-        pub, sig = self._demo_keys[1], self._demo_sig
-        try:
-            if not verify(pub, changed.encode(), sig):
-                return changed, what
-            for i in sorted(range(len(text)), key=lambda k: abs(k - len(text) // 2)):
-                c = text[i]
-                for new in ((c.swapcase(),) if c.isalpha() and c.swapcase() != c else ()) + ("!", "?", "#", "x", "7"):
-                    if new == c:
-                        continue
-                    cand = text[:i] + new + text[i + 1:]
-                    if not verify(pub, cand.encode(), sig):
-                        return cand, f"changed character {i + 1} from {c!r} to {new!r}"
-        except Exception:  # never let a demo nicety break the page
-            pass
-        return changed, what
+        if not verify(pub, changed.encode(), sig):
+            return False, changed, f"We {what}."
+        for i in sorted(range(len(text)), key=lambda k: abs(k - len(text) // 2)):
+            letter = text[i]
+            for replacement in (letter.swapcase(), "!", "?", "#", "x", "7"):
+                if replacement == letter:
+                    continue
+                candidate = text[:i] + replacement + text[i + 1:]
+                if not verify(pub, candidate.encode(), sig):
+                    return False, candidate, f"We changed character {i + 1} from {letter!r} to {replacement!r}."
+        return True, changed, f"We {what}."
 
     def tamper_message(self, *_: Any) -> None:
-        changed, what = self._tamper_that_fails(self._demo_msg)
-        self.verify_message(changed, note=f"We {what}.")
+        if self._demo_keys is None or self._demo_sig is None:
+            return
+        self._update_demo_buttons(busy=True)
+        run_in_background(self._tamper_and_verify, self._demo_keys[1], self._demo_sig, self._demo_msg,
+                          on_done=lambda result: self._verify_done(*result), on_error=self._failed)
 
     def _failed(self, exc: Exception) -> bool:
         self._update_demo_buttons()

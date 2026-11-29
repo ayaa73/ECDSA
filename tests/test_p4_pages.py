@@ -132,6 +132,7 @@ def test_tutorial_story_and_demo(qtbot, state):
     assert not hasattr(tab, "timer")
     assert "Welcome to ECDSA Lab" in tab.welcome_heading.text()
     assert "sidebar" in tab.how_label.text()
+    assert (tab.prev_button.text(), tab.next_button.text()) == ("Previous", "Next")
     qtbot.wait(100)
     assert tab.canvas.frame == 0
 
@@ -150,6 +151,36 @@ def test_tutorial_story_and_demo(qtbot, state):
     tab.tamper_button.click()
     qtbot.waitUntil(lambda: tab.banner.headline == "INVALID", timeout=WAIT)
     assert state.pub is None  # the practice key never replaces the student's key
+
+
+def test_tutorial_tamper_verification_stays_off_the_gui_thread(qtbot, state, monkeypatch):
+    from threading import get_ident
+
+    from ecdsa_edu.gui.tutorial import tutorial_tab
+
+    tab = tutorial_tab.TutorialTab(state)
+    qtbot.addWidget(tab)
+    tab.keys_button.click()
+    qtbot.waitUntil(tab.sign_button.isEnabled, timeout=WAIT)
+    tab.sign_button.click()
+    qtbot.waitUntil(tab.tamper_button.isEnabled, timeout=WAIT)
+
+    threads = []
+    actual_verify = tutorial_tab.verify
+
+    def record_thread(*args):
+        threads.append(get_ident())
+        if len(threads) == 1:
+            return True  # simulate an edit that happens to verify on the tiny curve
+        return actual_verify(*args)
+
+    monkeypatch.setattr(tutorial_tab, "verify", record_thread)
+    tab.tamper_button.click()
+    assert tab.message_edit.isReadOnly()
+    qtbot.waitUntil(lambda: tab.banner.headline == "INVALID", timeout=WAIT)
+    assert not tab.message_edit.isReadOnly()
+    assert len(threads) >= 2
+    assert get_ident() not in threads
 
 
 def test_learning_keys_explain_random_d_and_manual_learning_choice(qtbot, state):

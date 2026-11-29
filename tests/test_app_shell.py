@@ -23,6 +23,15 @@ from ecdsa_edu.gui import main_window as mw
 from ecdsa_edu.gui.app_state import AppState
 
 
+def test_package_entry_point_calls_app_main(monkeypatch):
+    import runpy
+
+    monkeypatch.setattr(app_module, "main", lambda: 17)
+    with pytest.raises(SystemExit) as exit_info:
+        runpy.run_module("ecdsa_edu", run_name="__main__")
+    assert exit_info.value.code == 17
+
+
 @dataclasses.dataclass(frozen=True)
 class FakeCurve:
     """Stands in for P1's Curve: same fields, no math."""
