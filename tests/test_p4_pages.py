@@ -103,23 +103,56 @@ def test_verify_discards_an_in_flight_result_after_input_changes(qtbot, signed_s
 
 
 # --- Attack Demo ------------------------------------------------------------------
-@pytest.mark.parametrize("curve_name", ["toy-17", "secp256k1"])
-def test_attack_shows_match(qtbot, state, curve_name):
-    from ecdsa_edu.core.curves_registry import get_curve
+def test_nonce_reuse_lesson_recovers_key(qtbot, state):
     from ecdsa_edu.gui.tabs.attack_tab import AttackTab
-    state.set_curve(get_curve(curve_name))
+    from ecdsa_edu.gui.tabs.attack_lessons.lesson_kit import AskRow
     tab = AttackTab(state)
     qtbot.addWidget(tab)
-    assert not tab.attack_button.isEnabled()
+    lesson = tab.nonce_lesson
+    original_scroll = lesson.scroll.verticalScrollBar().value()
 
-    tab.make_button.click()
-    qtbot.waitUntil(lambda: tab.demo is not None, timeout=WAIT)
-    assert tab.demo["sig1"].r == tab.demo["sig2"].r
-    assert "same r" in tab.same_r.text()
+    # The broken-RNG button intentionally reuses the previous nonce.
+    for _ in range(20):
+        if lesson.done:
+            break
+        lesson._broken_rng()
+    assert lesson.done is not None
+    assert len(lesson.rows) >= 2
+    assert lesson.rows_scroll.height() == 105
+    assert not lesson.result_prompt.isHidden()
+    assert lesson.scroll.verticalScrollBar().value() == original_scroll
 
-    tab.attack_button.click()
-    qtbot.waitUntil(lambda: tab.banner.headline == "MATCH", timeout=WAIT)
-    assert tab.banner.kind == "good"
+    question = lesson.findChild(AskRow)
+    question._reveal()
+    assert "Answer: k =" in question.msg.text()
+
+
+def test_attack_demo_opens_native_birthday_lesson_without_resetting_nonce_demo(qtbot, state):
+    from ecdsa_edu.gui.tabs.attack_lessons import BirthdayAttackTab
+    from ecdsa_edu.gui.tabs.attack_tab import AttackTab
+    tab = AttackTab(state)
+    qtbot.addWidget(tab)
+    tab.show()
+    tab.nonce_lesson.b_new.click()
+    nonce_rows = list(tab.nonce_lesson.rows)
+
+    tab.birthday_button.click()
+    assert tab._activities.currentWidget() is tab.birthday_lesson
+    assert isinstance(tab.birthday_lesson, BirthdayAttackTab)
+    tab.birthday_lesson.bits.setValue(4)
+    ring_height = tab.birthday_lesson.ring.height()
+    for _ in range(17):
+        if tab.birthday_lesson.coll:
+            break
+        tab.birthday_lesson.hash_one()
+    assert tab.birthday_lesson.coll is not None
+    assert tab.birthday_lesson.collision_prompt.isVisible()
+    assert tab.birthday_lesson.ring.height() == ring_height == 460
+    assert tab.birthday_lesson.rows_scroll.height() == 130
+
+    tab.nonce_button.click()
+    assert tab._activities.currentWidget() is tab.nonce_lesson
+    assert tab.nonce_lesson.rows == nonce_rows
 
 
 # --- Start here -------------------------------------------------------------------
