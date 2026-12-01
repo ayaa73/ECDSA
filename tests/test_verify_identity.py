@@ -1,14 +1,15 @@
-"""Verify: the signer's identity as a public key OR a certificate (exported from Keys)."""
+"""Verify with a public key supplied directly or read from an issued certificate."""
 from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QFileDialog
+from PySide6.QtWidgets import QFileDialog, QPushButton
 
 from ecdsa_edu.core.curves_registry import get_curve
 from ecdsa_edu.core.key_io import point_to_hex
 from ecdsa_edu.core.keys import generate_keypair
 from ecdsa_edu.core.sign import sign
+from ecdsa_edu.core.types import PrivateKey
 from ecdsa_edu.gui.app_state import AppState
 from ecdsa_edu.gui.tabs.keys_tab import KeysTab
 from ecdsa_edu.gui.tabs.verify_tab import CERTIFICATE_MODE, PASTE, PUBLIC_KEY_MODE, VerifyTab
@@ -29,50 +30,67 @@ def p256_state(qapp):
     return AppState(curve=get_curve("P-256"), settings=QSettings())
 
 
-def test_full_certificate_flow_from_keys_to_verify(qtbot, p256_state, tmp_path, monkeypatch):
-    state = p256_state
-    keys, verify = KeysTab(state), VerifyTab(state)
+def test_keys_has_no_certificate_export(qtbot, p256_state):
+    keys = KeysTab(p256_state)
     qtbot.addWidget(keys)
-    qtbot.addWidget(verify)
-    assert not keys.btn_export_cert.isEnabled()  # no key yet
     keys.generate()
     qtbot.waitUntil(lambda: not keys._busy, timeout=WAIT)
-    assert keys.btn_export_cert.isEnabled() and keys.cert_note.isHidden()
+    assert keys.btn_save_pub.isEnabled()
+    assert not any("certificate" in button.text().lower() for button in keys.findChildren(QPushButton))
 
-    for name in ("alice.pem", "alice.der"):
-        path = tmp_path / name
-        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, p=path, **k: (str(p), ""))
-        keys.export_certificate_dialog()
-        assert path.exists() and "Certificate saved" in keys.status.text()
-    assert (tmp_path / "alice.pem").read_text().startswith("-----BEGIN CERTIFICATE-----")
-    assert (tmp_path / "alice.der").read_bytes()[:1] == b"\x30"
 
-    state.set_signature(sign(state.priv, b"Hello Bob", "sha512"), b"Hello Bob", "sha512")
+def test_verify_uses_the_key_from_an_issued_certificate(qtbot, p256_state, tmp_path, monkeypatch, issue_certificate):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    verify = VerifyTab(p256_state)
+    qtbot.addWidget(verify)
+    subject_key = ec.generate_private_key(ec.SECP256R1())
+    cert = issue_certificate(subject_key)
+    path = tmp_path / "alice.der"
+    path.write_bytes(cert.public_bytes(serialization.Encoding.DER))
+
+    priv = PrivateKey(subject_key.private_numbers().private_value, p256_state.curve)
+    p256_state.set_signature(sign(priv, b"Hello Bob", "sha512"), b"Hello Bob", "sha512")
+    assert p256_state.pub is None
     verify.certificate_button.click()
     assert verify.identity_mode() == CERTIFICATE_MODE
     assert verify.cert_panel.isVisibleTo(verify) and not verify.key_panel.isVisibleTo(verify)
     assert _verdict(qtbot, verify) == "Not ready yet" and "certificate first" in verify.banner.text()
 
-    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(tmp_path / "alice.der"), ""))
-    verify._load_certificate()
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(path), ""))
+    verify.cert_button.click()
     assert verify.banner.headline == "Certificate loaded"
     text = verify.cert_status.text()
-    assert "ECDSA Lab key" in text and "P-256" in text and "valid (self-signed)" in text
+    assert "Alice" in text and "P-256" in text and "Example CA" in text
+    assert "Issuer trust is not checked" in text
     assert _verdict(qtbot, verify) == "VALID"
     verify._set_message("Hello Eve")
     assert _verdict(qtbot, verify) == "INVALID"
 
 
+def test_expired_certificate_is_explained(qtbot, p256_state, tmp_path, monkeypatch, issue_certificate):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    verify = VerifyTab(p256_state)
+    qtbot.addWidget(verify)
+    verify.certificate_button.click()
+    cert = issue_certificate(ec.generate_private_key(ec.SECP256R1()), expired=True)
+    path = tmp_path / "expired.pem"
+    path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(path), ""))
+    verify.cert_button.click()
+    assert verify.banner.headline == "Not a valid certificate" and verify._certificate is None
+    assert "expired" in verify.banner.text()
+
+
 def test_certificate_mode_is_greyed_out_on_toy_curves(qtbot):
     state = AppState(curve=get_curve("toy-17"), settings=QSettings())
-    verify, keys = VerifyTab(state), KeysTab(state)
+    verify = VerifyTab(state)
     qtbot.addWidget(verify)
-    qtbot.addWidget(keys)
     assert not verify.certificate_button.isEnabled() and not verify.cert_note.isHidden()
     assert "secp256k1 and P-256" in verify.cert_note.text()
-    keys.generate()
-    qtbot.waitUntil(lambda: not keys._busy, timeout=WAIT)
-    assert not keys.btn_export_cert.isEnabled() and not keys.cert_note.isHidden()
     state.set_curve(get_curve("secp256k1"))
     verify.set_curve(state.curve)
     assert verify.certificate_button.isEnabled() and verify.cert_note.isHidden()
@@ -106,12 +124,15 @@ def test_certificate_over_10_mb_is_refused(qtbot, p256_state, tmp_path, monkeypa
     assert verify.banner.headline == "File too large" and verify._certificate is None
 
 
-def test_certificate_on_another_curve_asks_to_switch(qtbot, tmp_path, monkeypatch):
-    from ecdsa_edu.core.x509 import make_self_signed_certificate, to_pem
+def test_certificate_on_another_curve_asks_to_switch(qtbot, tmp_path, monkeypatch, issue_certificate):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    subject_key = ec.generate_private_key(ec.SECP256K1())
     k1 = get_curve("secp256k1")
-    priv, pub = generate_keypair(k1)
-    path = tmp_path / "bob.crt"
-    path.write_text(to_pem(make_self_signed_certificate(priv, pub, "Bob")))
+    priv = PrivateKey(subject_key.private_numbers().private_value, k1)
+    path = tmp_path / "alice.crt"
+    path.write_bytes(issue_certificate(subject_key).public_bytes(serialization.Encoding.PEM))
     state = AppState(curve=get_curve("P-256"), settings=QSettings())
     verify = VerifyTab(state)
     qtbot.addWidget(verify)

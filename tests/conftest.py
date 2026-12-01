@@ -1,4 +1,5 @@
 """Shared pytest setup: run Qt without a display so GUI tests work everywhere."""
+import datetime as dt
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # must be set before Qt starts
@@ -49,3 +50,27 @@ def _delete_windows_after_each_test():
         if not widget.isVisible():
             widget.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture
+def issue_certificate():
+    """Make a signer certificate with a separate issuer key, using test-only cryptography."""
+    pytest.importorskip("cryptography")
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    def issue(subject_key, *, expired=False):
+        issuer_key = ec.generate_private_key(ec.SECP256R1())
+        now = dt.datetime.now(dt.timezone.utc)
+        return (x509.CertificateBuilder()
+                .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Alice")]))
+                .issuer_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Example CA")]))
+                .public_key(subject_key.public_key())
+                .serial_number(x509.random_serial_number())
+                .not_valid_before(now - dt.timedelta(days=2))
+                .not_valid_after(now + dt.timedelta(days=-1 if expired else 1))
+                .sign(issuer_key, hashes.SHA256()))
+
+    return issue

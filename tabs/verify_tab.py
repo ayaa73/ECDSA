@@ -50,8 +50,8 @@ CURRENT, PASTE, FILE = "current", "paste", "file"
 # How the signer's identity is given.
 PUBLIC_KEY_MODE, CERTIFICATE_MODE = "public key", "certificate"
 CERT_FILTER = "Certificates (*.pem *.crt *.cer *.der);;All files (*)"
-CERT_ONLY_REAL_CURVES = ("Certificates name their curve with a standard identifier, which only secp256k1 and "
-                         "P-256 have. Choose one of those curves at the top to use a certificate.")
+CERT_ONLY_REAL_CURVES = ("Certificate mode supports secp256k1 and P-256. Select one of these curves "
+                         "above to load the signer's certificate.")
 
 
 class VerifyTab(QWidget):
@@ -59,8 +59,9 @@ class VerifyTab(QWidget):
 
     HELP = ("Check whether a signature is genuine. Bob only needs the message, the signer's identity and the "
             "signature. The identity is either a public key (yours, someone else's pasted in hex, or a key file) "
-            "or an X.509 certificate (.pem, .crt, .cer, .der; secp256k1 and P-256 only), which also shows who "
-            "the key belongs to. Press Verify: a green VALID means this exact message was signed with the "
+            "or the public key extracted from the signer's X.509 certificate (.pem, .crt, .cer, .der). "
+            "A trusted certificate authority links the key to an identity. ECDSA Lab extracts the key "
+            "without checking issuer trust. Press Verify: a green VALID means this exact message was signed with the "
             "matching private key. Then press \"Change one character\" to see that even a tiny change makes the "
             "signature INVALID.")
 
@@ -144,7 +145,8 @@ class VerifyTab(QWidget):
         cert_row = QHBoxLayout()
         cert_row.addWidget(self.cert_button)
         cert_row.addWidget(cert_types, 1)
-        self.cert_status = QLabel("No certificate loaded. The Keys page can export one for your own key.")
+        self.cert_status = QLabel("Load a certificate issued for the signer to use its public key. "
+                                  "ECDSA Lab extracts the key without checking issuer trust.")
         self.cert_status.setWordWrap(True)
         self.cert_status.setTextFormat(Qt.TextFormat.RichText)
         self.cert_status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -338,6 +340,9 @@ class VerifyTab(QWidget):
             return
         try:
             info = load_certificate(Path(path).read_bytes())
+            if not info.is_current():
+                raise ValueError(f"the certificate is expired or not yet valid "
+                                 f"(valid from {info.not_before:%Y-%m-%d} to {info.not_after:%Y-%m-%d})")
         except OSError as exc:
             self.banner.show_message("bad", "Could not read the file", f"{name}: {exc.strerror or exc}")
             return
@@ -353,20 +358,13 @@ class VerifyTab(QWidget):
         if info is None:
             return
         Q = info.public_key.Q
-        if info.signature_valid is True:
-            check = "✔ its own signature is valid (self-signed)"
-        elif info.signature_valid is False:
-            check = "✘ its own signature is NOT valid: the certificate was changed"
-        else:
-            check = f"issued by “{html.escape(info.issuer)}”: that signature is not checked here"
+        issuer = html.escape(info.issuer or "(no name)")
         dates = f"{info.not_before:%Y-%m-%d} to {info.not_after:%Y-%m-%d}"
-        if not info.is_current():
-            dates += " (<b>not valid today</b>)"
         self.cert_status.setText(soft_wrap(
             f"<b>Subject:</b> {html.escape(info.subject or '(no name)')}<br>"
             f"<b>Curve:</b> {html.escape(info.curve.name)}<br>"
             f"<b>Public key Q:</b> {fmt_point(Q, info.curve)}<br>"
-            f"<b>Valid:</b> {dates}<br>{check}"))
+            f"<b>Valid:</b> {dates}<br><b>Issuer:</b> {issuer}<br>Issuer trust is not checked here."))
 
     def _set_key_status(self, text: str) -> None:
         self.key_status.setText(soft_wrap(text))  # long hex keys wrap inside the card
@@ -517,9 +515,8 @@ class VerifyTab(QWidget):
             info = self._certificate
             if info is None:
                 raise ValueError("Load the signer's certificate first.")
-            if info.signature_valid is False:
-                raise ValueError("The certificate's own signature is not valid, so the key inside cannot be "
-                                 "trusted.")
+            if not info.is_current():
+                raise ValueError("This certificate is expired or not yet valid. Load a current certificate.")
             pub = info.public_key
             if pub.curve != curve:
                 raise ValueError(f"This certificate's key is on {pub.curve.name}. Select that curve at the top "
