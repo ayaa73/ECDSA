@@ -22,6 +22,7 @@ import traceback
 from collections.abc import Sequence
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QColor, QPalette, QFontDatabase, QFont
 from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -351,7 +352,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     from ecdsa_edu.gui.app_state import AppState
     from ecdsa_edu.gui.main_window import MainWindow
 
-    app = QApplication(list(argv) if argv is not None else sys.argv)
+    args = list(sys.argv if argv is None else argv)
+    smoke_test = "--smoke-test" in args
+    if smoke_test:
+        args.remove("--smoke-test")
+    app = QApplication(args)
     app.setApplicationName("ECDSA Lab")
     app.setApplicationVersion(__version__)
     apply_theme(app, "dark")
@@ -359,6 +364,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     state = AppState()
     window = MainWindow(state)
     window.show()
+    if smoke_test:
+        QTimer.singleShot(2000, app.quit)
     return app.exec()
 
 
