@@ -23,7 +23,7 @@
 <tr><td><b>Nonce reuse</b></td><td>Signing two messages with the same k. Leaks the private key from just two signatures.</td></tr>
 <tr><td><b>Low-s</b></td><td>The convention of using s &le; n/2. Since (r, n&minus;s) is also valid, requiring low-s gives each message one signature.</td></tr>
 <tr><td><b>Malleability</b></td><td>Being able to change a valid signature into a different valid signature without the key, e.g. (r, s) &rarr; (r, n&minus;s).</td></tr>
-<tr><td><b>DER</b></td><td>A standard binary encoding of (r, s), used by most crypto libraries and certificates.</td></tr>
+<tr><td><b>DER</b></td><td>A standard binary encoding used for ECDSA signatures (r, s) and X.509 certificates.</td></tr>
 <tr><td><b>Constant-time code</b></td><td>Code whose running time doesn't depend on secret values, so timing measurements reveal nothing.</td></tr>
 <tr><td><b>secp256k1</b></td><td>A 256-bit curve from SEC 2 with a = 0, b = 7. Used by Bitcoin and Ethereum.</td></tr>
 <tr><td><b>P-256</b></td><td>A 256-bit NIST curve (also called secp256r1), used in TLS and many other protocols.</td></tr>

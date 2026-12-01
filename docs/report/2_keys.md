@@ -111,7 +111,7 @@ Design decisions:
 
 Private-key files are deliberately **not encrypted**: password-based encryption is outside
 the scope of this project and would hide the content students are meant to inspect. The
-GUI says so when a key is saved.
+Keys page can load an existing private-key file and lets the student copy `d` to save elsewhere.
 
 ## 2.3 GUI design
 
@@ -143,10 +143,10 @@ signature, hash) read-only in a monospace font with Copy and Save buttons. A dem
 
 ### Keys page
 
-The page follows the order a student thinks in: the private key, typed or random
-(`Ctrl+G`); the resulting public key as coordinates and in both hex encodings, each with
-Copy and Save; key files; and importing someone else's public key. Below these panels the
-TraceViewer shows how `Q = d·G` was computed. Typing `d = 7` on `toy-17` reproduces the
+The page starts with the private key, typed or generated at random with `Ctrl+G`.
+Show key details opens the public-key coordinates, both hex encodings, and the controls to
+save or load a public-key JSON file or load a private-key file. The TraceViewer shows how
+`Q = d·G` was computed. Typing `d = 7` on `toy-17` reproduces the
 textbook computation `G → 2G → 3G → 6G → 7G = (0, 6)`.
 
 Because a private key on a projector is a real risk in a classroom, a warning is shown
@@ -207,6 +207,7 @@ Highlights:
 
 * Python integers are not constant-time, so the implementation is open to timing
   side-channels. This is acceptable for a teaching tool and stated in the application.
-* Private-key files are stored in plain text.
+* The app can load private-key files stored in plain text. A private key made in the GUI
+  is copied by the student if they want to keep it.
 * Custom curves are limited to small `p`, because the order of `G` is found by enumeration.
 * Python cannot reliably erase secrets from memory.

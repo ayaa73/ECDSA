@@ -33,6 +33,12 @@ Two design decisions:
 `verify_file` is identical except that $e$ comes from the chunked `hash_file` (section 4.3), so large
 files are never loaded into memory at once.
 
+On Verify, the student can load an X.509 certificate issued for the signer and use the public key
+inside to verify the message signature. ECDSA Lab extracts the key without checking issuer trust and
+does not create or export certificates for the student’s own key. A trusted certificate authority (CA)
+can attest who owns a key. A self-made certificate signed with that same key provides no independent
+evidence of ownership.
+
 ## 4.4.2 Why verification works
 
 The signer computed $R = kG$, $r = x_R \bmod n$ and $s = k^{-1}(e + rd) \bmod n$. Multiplying the last

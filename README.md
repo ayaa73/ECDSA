@@ -14,9 +14,9 @@ and watch what goes wrong when a nonce is reused.
 
 | Page | What you can do | Owner |
 |---|---|---|
-| Keys | Generate / type a private key and copy it (it is never saved), watch `Q = d·G`, save and load the public key, export a self-signed X.509 certificate | P2 |
+| Keys | Generate / type a private key and copy it (it is never saved), watch `Q = d·G`, save and load the public key as JSON | P2 |
 | Sign | Hash (SHA-512 by default) and sign messages or files (max 10 MB), with the full trace | P3 |
-| Verify | Verify signatures with a public key or an X.509 certificate, with the full trace | P4 |
+| Verify | Verify signatures with the full trace using a public key directly or one extracted from the signer’s X.509 certificate | P4 |
 | Curve Explorer | Explore curves, point addition and scalar multiplication | P1 |
 | Learn ECDSA | Guided walkthrough of the whole signature story, one step per page, with "Go deeper" theory, the classic pitfalls, a quiz and a glossary | P4 (frame) + everyone's pages |
 | Attack Demo | Recover the private key from two signatures that reused a nonce | P4 |
@@ -180,6 +180,8 @@ Keys are saved as small, readable JSON files with hex numbers:
 For a custom curve the file also stores `p, a, b, Gx, Gy, n, h`. Everything is re-validated on
 load. Private-key files are written with owner-only permissions where the OS supports it,
 but they are **not encrypted**.
+
+On Verify, load a certificate issued for someone else to get their public key. ECDSA Lab does not create or export certificates for your own key. A certificate can establish who owns a public key only when it is signed by a trusted certificate authority (CA). A self-made, self-signed certificate gives others no independent proof of ownership. Verify extracts the key without checking issuer trust.
 
 ## Team
 

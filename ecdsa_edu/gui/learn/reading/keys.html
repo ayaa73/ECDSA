@@ -63,7 +63,8 @@
 
 <h2>Keeping keys safe</h2>
 <ul>
-<li>ECDSA Lab can save your <b>public key</b> as a small JSON file (or a certificate) so others can check your signatures. For a custom curve the file also stores the curve itself, and everything in it is checked again when it is loaded.</li>
+<li>ECDSA Lab can save your <b>public key</b> as a small JSON file so others can check your signatures. For a custom curve the file also stores the curve itself, and everything in it is checked again when it is loaded.</li>
+<li>On Verify, load a certificate issued for someone else to get their public key. ECDSA Lab does not create or export certificates for your own key. A certificate can establish who owns a public key only when it is signed by a trusted certificate authority (CA). A self-made, self-signed certificate gives others no independent proof of ownership. Verify extracts the key without checking issuer trust.</li>
 <li>Your <b>private key is never saved by the app</b>. Copy it and keep it in a safe place such as a password manager; real software also protects keys with a password or keeps them in secure hardware.</li>
 <li>Never share, e-mail or screenshot a private key.</li>
 <li>Generate keys with a cryptographic random generator, never by hand.</li>

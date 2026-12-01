@@ -90,7 +90,7 @@ listed with the test(s) or screenshot that shows it is met.
 | Screenshot | From |
 |---|---|
 | `pytest -q` run of the curve tests; Curve Explorer and Learn step 1 working | Maria |
-| `pytest -q` run of the key tests; Keys tab, custom-curve dialog, curve picker | Serena |
+| `pytest -q` run of the key tests; Keys tab with Show key details open and the JSON key controls visible, custom-curve dialog, curve picker | Serena |
 | `pytest -q` run of the signing and encoding tests; Sign tab and TraceViewer; Overview page | Mira |
-| `pytest -q` run of the verification, attack and fuzz tests; Verify (VALID and INVALID), Attack Demo (MATCH), Start here, History, Learn steps 3–7 | Aya |
+| `pytest -q` run of the verification, attack and fuzz tests; Verify (VALID and INVALID, including the public key loaded from the signer’s certificate), Attack Demo (MATCH), Start here, History, Learn steps 3–7 | Aya |
 | Full suite on `main` after the final merge | Aya |

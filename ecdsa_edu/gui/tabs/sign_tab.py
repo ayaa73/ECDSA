@@ -248,7 +248,7 @@ class SignTab(QWidget):
         encoding_layout.setSpacing(5)
         encoding_help = QLabel(
             "Fixed-width hex places padded r followed by padded s. DER is the standard binary "
-            "format used by cryptography tools and saved certificates."
+            "format used by cryptography tools and by ECDSA signatures in X.509 certificates."
         )
         encoding_help.setWordWrap(True)
         self.hex_encoding_radio = QRadioButton("Fixed-width hex: r followed by s")

@@ -50,7 +50,7 @@ FACTS: tuple[str, ...] = (
     "Reusing the secret number k just once can leak a private key. Game consoles have been hacked this way.",
     "A 256-bit elliptic curve key is about as strong as a 3000-bit RSA key.",
     "Change one letter of a message and its hash changes completely. Try it in the live demo!",
-    "Many HTTPS websites prove who they are with ECDSA certificates.",
+    "Many HTTPS websites use ECDSA certificates issued by a trusted certificate authority to prove their identity.",
     "The practice curve in this app uses tiny numbers, so you can check every step by hand.",
 )
 
