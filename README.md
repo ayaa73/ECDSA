@@ -74,15 +74,27 @@ Tests whose modules are not written yet are reported as skipped.
 
 ## Build a stand-alone executable
 
-The build recipe (`packaging/`) arrives with the `p2-keys` branch.
+Install the dependencies above and run the PyInstaller recipe from the repository root.
 
 ```bash
 pyinstaller packaging/ecdsa_lab.spec --noconfirm
 ```
 
-The result is the folder `dist/ECDSA-Lab/`; start the `ECDSA-Lab` executable inside it.
-Zip that folder to hand the app to someone who has no Python installed. PyInstaller builds
-for the operating system it runs on, so build on Windows for Windows, on macOS for macOS.
+On Windows, double-click `dist/ECDSA-Lab/ECDSA-Lab.exe` to start the app. From PowerShell,
+you can check startup and create the distributable zip.
+
+```powershell
+.\dist\ECDSA-Lab\ECDSA-Lab.exe --smoke-test
+python -m zipfile -c dist/ECDSA-Lab-windows.zip dist/ECDSA-Lab
+```
+
+The smoke test opens the main window and exits with code 0 after about two seconds.
+Recipients can extract the entire zip and run `ECDSA-Lab.exe` inside the extracted folder
+without installing Python.
+
+PyInstaller does not cross-compile. Build on Windows to produce the Windows executable.
+Windows SmartScreen may warn about the unsigned executable. If you trust the build,
+choose **More info** → **Run anyway**.
 
 ## Project layout
 
