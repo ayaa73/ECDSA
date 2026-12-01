@@ -170,7 +170,8 @@ widget.setProperty("mono", True)       # monospace font for numbers and hex
 
 ## Key files
 
-Keys are saved as small, readable JSON files with hex numbers:
+The Keys page saves public keys as small, readable JSON files. It can also load an existing
+private-key JSON file. Both formats use hex numbers.
 
 ```json
 { "curve": "toy-17", "d": "0x7" }
@@ -178,8 +179,7 @@ Keys are saved as small, readable JSON files with hex numbers:
 ```
 
 For a custom curve the file also stores `p, a, b, Gx, Gy, n, h`. Everything is re-validated on
-load. Private-key files are written with owner-only permissions where the OS supports it,
-but they are **not encrypted**.
+load. Private-key JSON files contain the private value in plain text.
 
 On Verify, load a certificate issued for someone else to get their public key. ECDSA Lab does not create or export certificates for your own key. A certificate can establish who owns a public key only when it is signed by a trusted certificate authority (CA). A self-made, self-signed certificate gives others no independent proof of ownership. Verify extracts the key without checking issuer trust.
 
