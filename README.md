@@ -74,15 +74,33 @@ Tests whose modules are not written yet are reported as skipped.
 
 ## Build a stand-alone executable
 
-The build recipe (`packaging/`) arrives with the `p2-keys` branch.
+The build recipe is in `packaging/ecdsa_lab.spec`.
 
 ```bash
+pip install -r requirements.txt
 pyinstaller packaging/ecdsa_lab.spec --noconfirm
 ```
 
-The result is the folder `dist/ECDSA-Lab/`; start the `ECDSA-Lab` executable inside it.
-Zip that folder to hand the app to someone who has no Python installed. PyInstaller builds
-for the operating system it runs on, so build on Windows for Windows, on macOS for macOS.
+The result is the folder `dist/ECDSA-Lab/`; start the `ECDSA-Lab` executable inside it
+(`ECDSA-Lab.exe` on Windows). Zip that folder to hand the app to someone who has no Python
+installed. PyInstaller builds for the operating system it runs on, so build on Windows for
+Windows, on macOS for macOS.
+
+To check that a build really starts, run it with `--smoke-test`: it opens the main window and
+closes itself after two seconds (exit code 0 means success).
+
+### Automatic builds (GitHub Actions)
+
+`.github/workflows/build-exe.yml` builds the app on Windows, macOS and Linux, runs the tests
+and the smoke test, and uploads a zip per platform.
+
+* Manual run: GitHub -> Actions -> "Build executables" -> Run workflow, then download the
+  zips from the run page.
+* Release: push a tag such as `v1.0.0` (`git tag v1.0.0 && git push origin v1.0.0`); the zips
+  are attached to a GitHub Release automatically.
+
+The builds are not code-signed, so the first start shows a warning: on Windows click
+"More info" -> "Run anyway" (SmartScreen); on macOS right-click the app -> Open.
 
 ## Project layout
 

@@ -344,7 +344,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     from ecdsa_edu.gui.app_state import AppState
     from ecdsa_edu.gui.main_window import MainWindow
 
-    app = QApplication(list(argv) if argv is not None else sys.argv)
+    args = list(argv) if argv is not None else sys.argv
+    # --smoke-test: open the main window, then quit by itself. Used by CI to check
+    # that the frozen executable really starts (missing data files / imports crash here).
+    smoke_test = "--smoke-test" in args
+    app = QApplication([a for a in args if a != "--smoke-test"])
     app.setApplicationName("ECDSA Lab")
     app.setApplicationVersion(__version__)
     apply_theme(app, "dark")
@@ -352,6 +356,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     state = AppState()
     window = MainWindow(state)
     window.show()
+    if smoke_test:
+        from PySide6.QtCore import QTimer
+
+        QTimer.singleShot(2000, app.quit)
     return app.exec()
 
 
