@@ -20,8 +20,8 @@ from __future__ import annotations
 import sys
 import traceback
 from collections.abc import Sequence
-
 from pathlib import Path
+
 from PySide6.QtGui import QColor, QPalette, QFontDatabase, QFont
 from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -261,7 +261,7 @@ QScrollBar::handle:horizontal {{ background: #D8CFC0; border-radius: 3px; min-wi
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; }}
 QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{ background: transparent; }}
 QComboBox::drop-down {{ border: none; width: 32px; }}
-QComboBox::down-arrow {{ image: url(ecdsa_edu/gui/assets/icons/chevron.svg); width: 12px; height: 12px; }}
+QComboBox::down-arrow {{ image: url("{icons}/chevron.svg"); width: 12px; height: 12px; }}
 QFrame[card="pink"] QComboBox, QFrame[card="peach"] QComboBox, QFrame[card="lavender"] QComboBox, QFrame[card="mint"] QComboBox {{ background: white; color: #141414; }}
 QFrame[card="periwinkle"] QComboBox {{ background: white; color: #141414; }}
 QComboBox[verifyCombo="true"], QFrame[card] QComboBox[verifyCombo="true"] {{ background: {input}; color: {text}; }}
@@ -269,7 +269,7 @@ QComboBox[verifyCombo="true"] QAbstractItemView {{ background: {panel}; color: {
 QComboBox[verifyCombo="true"] QAbstractItemView::item {{ background: {panel}; color: {text}; padding: 6px; }}
 QComboBox[verifyCombo="true"] QAbstractItemView::item:selected, QComboBox[verifyCombo="true"] QAbstractItemView::item:hover {{ background: {accent}; color: {accent_text}; }}
 QCheckBox::indicator {{ width: 18px; height: 18px; border: 1px solid {text}; border-radius: 5px; background: {input}; }}
-QCheckBox::indicator:checked {{ background: {accent}; border-color: {accent}; image: url(ecdsa_edu/gui/assets/icons/check.svg); }}
+QCheckBox::indicator:checked {{ background: {accent}; border-color: {accent}; image: url("{icons}/check.svg"); }}
 QRadioButton::indicator {{ width: 16px; height: 16px; border: 1px solid {text}; border-radius: 8px; background: {input}; }}
 QRadioButton::indicator:checked {{ background: {accent}; border: 4px solid {input}; }}
 QToolTip, QMenu {{ background: {panel}; color: {text}; border: 1px solid {border}; border-radius: 12px; padding: 6px; }}
@@ -289,6 +289,12 @@ def current_theme(app: QApplication | None = None) -> str:
     return name if name in THEMES else "light"
 
 
+def _assets_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS) / "ecdsa_edu" / "gui" / "assets"
+    return Path(__file__).parent / "assets"
+
+
 def apply_theme(app: QApplication, theme: str = "light") -> None:
     """Switch the whole application to the light or dark theme.
 
@@ -299,7 +305,8 @@ def apply_theme(app: QApplication, theme: str = "light") -> None:
     c = THEMES[theme]
     if app.style().objectName().lower() != "fusion":
         app.setStyle("Fusion")
-    font_path = Path(__file__).parent / "assets" / "fonts" / "DMSans-Variable.ttf"
+    assets = _assets_dir()
+    font_path = assets / "fonts" / "DMSans-Variable.ttf"
     font_id = QFontDatabase.addApplicationFont(str(font_path))
     families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
     app.setFont(QFont(families[0] if families else "Segoe UI", 10))
@@ -323,7 +330,7 @@ def apply_theme(app: QApplication, theme: str = "light") -> None:
     for role in (QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText, QPalette.ColorRole.WindowText):
         palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(c["disabled_text"]))
     app.setPalette(palette)
-    app.setStyleSheet((_STYLE + P3_STYLE).format(mono=MONO_FONT, **c))
+    app.setStyleSheet((_STYLE + P3_STYLE).format(mono=MONO_FONT, icons=(assets / "icons").as_posix(), **c))
     app.setProperty("theme", theme)
 
 
