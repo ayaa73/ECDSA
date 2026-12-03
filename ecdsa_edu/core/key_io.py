@@ -1,47 +1,46 @@
 # the keys.py file makes the keys
 # the key_io.py file writes them down and reads them back
-# to send a key to someone, paste it or save if for longer than the app running time, need to turn it into text
+# to send a key to someone, to paste it or save if for longer than the app running time, need to turn it into text
 
 import json  # turns Python dictionaries into JSON text and back
 import os    # file operations: size, permissions, safe rename
 
-from .curve import Curve, is_on_curve, scalar_mult   # P1: curve object and point math
-from .curves_registry import CURVES                  # P1: the built-in curves, by name
-from .field import sqrt_mod                          # P1: square root mod p (for compressed keys)
-from .keys import validate_public_point              # ours: the 4 public-key checks
-from .types import PrivateKey, PublicKey             # ours: the key containers
+from .curve import Curve, is_on_curve, scalar_mult   #curve object and point math
+from .curves_registry import CURVES                #the built-in curves, by name
+from .field import sqrt_mod                   #square root mod p (for compressed keys)
+from .keys import validate_public_point  #  the 4 public key checks from keys file 
+from .types import PrivateKey, PublicKey    #key classes the key containers
 
-HEX_DIGITS = "0123456789abcdef"                         # the only characters allowed in hex
-CURVE_FIELD_NAMES = ["p", "a", "b", "Gx", "Gy", "n", "h"]  # saved for custom curves only
-MAX_FILE_BYTES = 1_000_000  # a real key file is tiny; refuse anything bigger than 1 MB
-MAX_FIELD_BITS = 521        # the biggest standard curve uses a 521-bit prime
+HEX_DIGITS = "0123456789abcdef"    # these are the only characters allowed in hex
+CURVE_FIELD_NAMES = ["p", "a", "b", "Gx", "Gy", "n", "h"]  # characeters saved for custom curves only
+MAX_FILE_BYTES = 1_000_000  # a real key file is very small so must refuse anything bigger than 1 MB
+MAX_FIELD_BITS = 521 # the largest standard curve uses a 521 bit prime so set this as the max
 
 
 """
-Part a: public key as hex string 
-A public key is a point, two numbers like (0, 6). To share it (copy it into a chat, a website, a file), you need it as one piece of text. 
-here we convert between the two forms (point and hex)
+THE public key as hex string ; originally the public key is a point
+To share it you need it as one piece of text. 
+here we convert between the two forms ( from pt with coordinates to a hex number)
 """
 def _hex_digits_per_coordinate(curve):
-    """How many hex digits one coordinate takes on this curve (always even)."""
-    bits = curve.p.bit_length()       # p = 17 has 5 bits; secp256k1's p has 256
+    #How many hex digits one coordinate takes on this curve; needs to be even 
+    bits = curve.p.bit_length()  # p = 17 has 5 bits; secp256k1's p has 256
     number_of_bytes = (bits + 7) // 8  # bits / 8, rounded up: 5 bits -> 1 byte
-    return 2 * number_of_bytes         # one byte = two hex digits
+    return 2 * number_of_bytes # 1B byte = two hex digits
 
 
 def _to_fixed_hex(number, digits):
-    """Write `number` in hex with exactly `digits` digits, e.g. (6, 2) -> "06"."""
-    text = hex(number)         # 6 -> "0x6"
-    text = text[2:]            # cut off the "0x" -> "6"
+    #Write the number in hex with exactly "digit" number of digits
+    text = hex(number)  
+    text = text[2:] # cut off the "0x" to"6"
     text = text.zfill(digits)  # add zeros in front until long enough -> "06"
     return text
 
 
 def point_to_hex(curve, Q, compressed=True):
-    """Write the point Q as a hex string: "02.."/"03.." (compressed) or "04.." (full)."""
+    #Write the point Q as a hex string
     if Q is None:
         raise ValueError("the point at infinity cannot be encoded as a public key")
-
     x = Q[0]
     y = Q[1]
     # Never write down something that is not a real point on this curve.
@@ -55,21 +54,21 @@ def point_to_hex(curve, Q, compressed=True):
     if not compressed:
         return "04" + x_text + y_text  # both coordinates
     if y % 2 == 0:
-        return "02" + x_text           # only x; "02" says y is even
-    return "03" + x_text               # only x; "03" says y is odd
+        return "02" + x_text         
+    return "03" + x_text             
 
 
 def _clean_hex(text):
-    """Tidy up hex typed or pasted by a person. Raises ValueError if it is not hex."""
+    #cleann up hex that was either manually types or pasted by a person.
     if type(text) != str:
         raise ValueError("expected a hex string")
 
     # People paste keys in many styles: "02 00", "02:00", "0x0200", "0200\n".
-    text = "".join(text.split())  # split() cuts at spaces/new lines, join glues back: no gaps
-    text = text.replace(":", "")  # remove colons
-    text = text.lower()           # "AB" -> "ab"
+    text = "".join(text.split()) # split() cuts at spaces/new lines, join puts back together
+    text = text.replace(":", "") # remove colons
+    text = text.lower() # "AB" -> "ab"
     if text.startswith("0x"):
-        text = text[2:]           # remove a leading "0x"
+        text = text[2:] # remove a leading "0x"
 
     if text == "":
         raise ValueError("empty public key")
@@ -82,10 +81,8 @@ def _clean_hex(text):
 
 
 def point_from_hex(curve, s):
-    """Read a hex string (compressed or uncompressed) and return the point (x, y).
-
-    Raises ValueError, with a message for the user, if it is not a point on `curve`.
-    """
+    #Read a hex string and return the point (x, y)
+    
     text = _clean_hex(s)
     p = curve.p
     digits = _hex_digits_per_coordinate(curve)
@@ -94,11 +91,11 @@ def point_from_hex(curve, s):
     body = text[2:]     # everything after it
 
     if prefix == "04":
-        # Uncompressed: X then Y, each exactly `digits` long.
+        # Uncompressed: X then Y, digit long 
         if len(body) != 2 * digits:
             raise ValueError("an uncompressed point on " + curve.name + " needs "
                              + str(2 + 2 * digits) + " hex digits, got " + str(len(text)))
-        x = int(body[0:digits], 16)  # int(text, 16) reads hexadecimal
+        x = int(body[0:digits], 16)  
         y = int(body[digits:], 16)
         if x >= p or y >= p:
             raise ValueError("coordinate is not smaller than p")
@@ -112,9 +109,8 @@ def point_from_hex(curve, s):
         if x >= p:
             raise ValueError("coordinate is not smaller than p")
 
-        # Curve equation: y^2 = x^3 + a*x + b (mod p). Compute the right side...
+        # Curve equation: y^2 = x^3 + a*x + b (mod p).
         right_side = (x * x * x + curve.a * x + curve.b) % p
-        # ...and ask P1's sqrt_mod for one square root (None if there is none).
         y = sqrt_mod(right_side, p)
         if y is None:
             raise ValueError("no point on the curve has this x-coordinate")
@@ -136,25 +132,25 @@ def point_from_hex(curve, s):
     return (x, y)
 
 
-# ==========================================================================
-# Part B: which curve a key file belongs to
-# ==========================================================================
+
+# see which curve file belonsg to
+
 def _is_builtin(curve):
-    """True if `curve` is one of the built-in curves (same name AND same numbers)."""
+    #check if curve is one of the built in curves
     if curve.name not in CURVES:
         return False
     return CURVES[curve.name] == curve
 
 
 def _curve_to_fields(curve):
-    """The part of a key file that says which curve the key is on."""
+    #The part of a key file that says which curve the key is on
     if curve.name in CURVES and not _is_builtin(curve):
-        # Same name as a built-in curve but different numbers: refuse, it would confuse everyone.
+        # if it has the same name as a built-in curve but different numbers: refuse, it would confuse everyone.
         raise ValueError("'" + curve.name + "' is the name of a built-in curve with different parameters")
 
     fields = {"curve": curve.name}
     if not _is_builtin(curve):
-        # A custom curve's name means nothing on another computer, so its numbers travel with the key.
+        # custom curves' numbers travel with the key.
         fields["p"] = hex(curve.p)
         fields["a"] = hex(curve.a)
         fields["b"] = hex(curve.b)
@@ -166,7 +162,7 @@ def _curve_to_fields(curve):
 
 
 def _read_number(document, name):
-    """Read one number from a loaded key file (numbers are stored as hex text)."""
+    #Read one number from a loaded key file
     if name not in document:
         raise ValueError("missing field '" + name + "'")
     value = document[name]
@@ -237,7 +233,7 @@ def _curve_from_fields(document):
 
 
 def _check_custom_curve(curve):
-    """Sanity checks for a curve that came from a file. Raises ValueError if it is bad."""
+   
     p = curve.p
     a = curve.a
     b = curve.b
@@ -270,9 +266,7 @@ def _check_custom_curve(curve):
         raise ValueError("n is not the order of G (n * G != O)")
 
 
-# ==========================================================================
-# Part C: reading and writing the files
-# ==========================================================================
+#codes for reading and writing files
 def _write_json_file(path, content, is_private):
     """Write `content` (a dictionary) to `path` as readable JSON text.
 
@@ -292,16 +286,16 @@ def _write_json_file(path, content, is_private):
         except OSError:
             pass
 
-    os.replace(temporary_path, path)  # rename the temporary file to the real name in one step
+    os.replace(temporary_path, path)#rename the temporary file to the real name in one step
 
 
 def _read_json_file(path):
-    """Read a key file and return its content as a dictionary."""
+    #Read a key file and return its content as a json
     if os.path.getsize(path) > MAX_FILE_BYTES:
         raise ValueError("file is too large to be a key file")
 
     try:
-        with open(path, "r", encoding="utf-8") as file:  # "r" = read
+        with open(path, "r", encoding="utf-8") as file: 
             text = file.read()
         document = json.loads(text)  # JSON text -> Python dictionary
     except UnicodeDecodeError:
@@ -313,7 +307,7 @@ def _read_json_file(path):
         raise ValueError("this is not a key file (expected a JSON object)")
     return document
 
-
+#this is only for test, we removed this feature, now user can only copy a private key and not save it
 def save_private_key(path, priv):
     """Write a private key file: {"curve": name, "d": hex}. The file is NOT encrypted."""
     if priv.d < 1 or priv.d > priv.curve.n - 1:
@@ -325,13 +319,12 @@ def save_private_key(path, priv):
 
 
 def load_private_key(path):
-    """Read a private key file. Raises ValueError if it does not hold a valid key."""
+    #Read a private key file and check if d is in that range
     document = _read_json_file(path)
 
-    # Friendly message if the user picked a public-key file by mistake.
+    #message if the user picked a public-key file by mistake
     if "d" not in document and ("Qx" in document or "Qy" in document):
         raise ValueError("this file contains a public key, not a private key")
-
     curve = _curve_from_fields(document)
     d = _read_number(document, "d")
     if d < 1 or d > curve.n - 1:
@@ -340,7 +333,7 @@ def load_private_key(path):
 
 
 def save_public_key(path, pub):
-    """Write a public key file: {"curve": name, "Qx": hex, "Qy": hex}."""
+    #Write a public key file with curve name and coordinates of public key 
     validate_public_point(pub.curve, pub.Q)  # never write a key we would refuse to load
 
     content = _curve_to_fields(pub.curve)
@@ -350,10 +343,9 @@ def save_public_key(path, pub):
 
 
 def load_public_key(path):
-    """Read a public key file and run the 4 public-key checks on the point."""
     document = _read_json_file(path)
 
-    # Friendly message if the user picked a private-key file by mistake.
+    #tell user if they picked a private key file instead of public key 
     if "Qx" not in document and "Qy" not in document and "d" in document:
         raise ValueError("this file contains a private key, not a public key")
 
