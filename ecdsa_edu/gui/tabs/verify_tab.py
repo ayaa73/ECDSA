@@ -66,6 +66,7 @@ class VerifyTab(QWidget):
             "signature normally INVALID. On toy curves, different messages may still verify because the effective hash is small.")
 
     def __init__(self, state: Any) -> None:
+        """Build the message, identity, signature and result cards, then follow the shared app state."""
         super().__init__()
         self.state = state
         self._file_path: Path | None = None
@@ -294,6 +295,7 @@ class VerifyTab(QWidget):
         self._refresh_key_status()
 
     def resizeEvent(self, event) -> None:  # noqa: N802
+        """Put the cards side by side on wide pages and stack them on narrow ones."""
         super().resizeEvent(event)
         if hasattr(self, "columns"):
             # Decide on the page's own width: the window also holds the sidebar.
@@ -319,6 +321,7 @@ class VerifyTab(QWidget):
 
     # ------------------------------------------------------------ identity: key or certificate
     def identity_mode(self) -> str:
+        """Whether the signer is given by a public key or by a certificate."""
         return CERTIFICATE_MODE if self.certificate_button.isChecked() else PUBLIC_KEY_MODE
 
     def _on_identity_mode(self) -> None:
@@ -337,6 +340,7 @@ class VerifyTab(QWidget):
         self.cert_panel.setVisible(certificate)
 
     def _load_certificate(self, *_: Any) -> None:
+        """Ask for a certificate file, check it and keep it for the next verification."""
         path, _ = QFileDialog.getOpenFileName(self, "Load a certificate", "", CERT_FILTER)
         if not path:
             return
@@ -364,6 +368,7 @@ class VerifyTab(QWidget):
         self._show_certificate()
 
     def _show_certificate(self) -> None:
+        """Show the loaded certificate's subject, curve, key, dates and self-signature check."""
         info = self._certificate
         if info is None:
             return
@@ -384,9 +389,11 @@ class VerifyTab(QWidget):
             f"<b>Valid:</b> {dates}<br>{check}"))
 
     def _set_key_status(self, text: str) -> None:
+        """Show a message under the public-key inputs."""
         self.key_status.setText(soft_wrap(text))  # long hex keys wrap inside the card
 
     def _set_sig_status(self, text: str) -> None:
+        """Show a message under the signature inputs."""
         self.sig_status.setText(soft_wrap(text))
 
     def _toggle_trace(self, visible: bool) -> None:
@@ -396,16 +403,19 @@ class VerifyTab(QWidget):
 
     # ------------------------------------------------------------ inputs
     def _on_message_edited(self) -> None:
+        """The user typed, so stop auto-filling and drop the old result."""
         self._autofilled = False
         self._invalidate_verdict()
 
     def _set_message(self, text: str) -> None:
+        """Replace the message without counting it as typing by the user."""
         self.msg_edit.blockSignals(True)
         self.msg_edit.setPlainText(text)
         self.msg_edit.blockSignals(False)
         self._invalidate_verdict()
 
     def _choose_file(self, *_: Any) -> None:
+        """Verify a file instead of the typed text, if it is within the size limit."""
         path, _ = QFileDialog.getOpenFileName(self, "Choose the file that was signed", "", "All files (*)")
         if not path:
             return
@@ -423,6 +433,7 @@ class VerifyTab(QWidget):
         self._update_tamper_button()
 
     def _clear_file(self, *_: Any) -> None:
+        """Go back to verifying the typed text."""
         self._file_path = None
         self._invalidate_verdict()
         self.file_label.setText("")
@@ -446,20 +457,24 @@ class VerifyTab(QWidget):
         self._on_sig_source()
 
     def _on_keys_changed(self) -> None:
+        """The app's keys changed: drop a result that used them and refresh the status."""
         if self.identity_mode() == PUBLIC_KEY_MODE and self.key_source.currentData() == CURRENT:
             self._invalidate_verdict()
         self._refresh_key_status()
 
     def _key_source_chosen(self, *_: Any) -> None:
+        """The user picked where the public key comes from."""
         if self.key_source.currentData() == FILE:
             self._load_key_file()
         self._on_key_source()
 
     def _on_key_source(self, *_: Any) -> None:
+        """Show the paste box only when pasting a key."""
         self.key_hex.setVisible(self.key_source.currentData() == PASTE)
         self._refresh_key_status()
 
     def _load_key_file(self) -> None:
+        """Load a public key file; fall back to the current key if that fails."""
         path, _ = QFileDialog.getOpenFileName(self, "Load a public key", "", "Key files (*.json);;All files (*)")
         if not path:
             if self._loaded_pub is None:
@@ -475,6 +490,7 @@ class VerifyTab(QWidget):
             self._invalidate_verdict()
 
     def _refresh_key_status(self, *_: Any) -> None:
+        """Say which public key will be used."""
         source = self.key_source.currentData()
         pub = getattr(self.state, "pub", None)
         curve = getattr(self.state, "curve", None)
@@ -493,11 +509,13 @@ class VerifyTab(QWidget):
             self._set_key_status("Paste the public key exactly as the Keys page shows it.")
 
     def _sig_source_chosen(self, *_: Any) -> None:
+        """The user picked where the signature comes from."""
         if self.sig_source.currentData() == FILE:
             self._load_sig_file()
         self._on_sig_source()
 
     def _on_sig_source(self, *_: Any) -> None:
+        """Show the inputs and status for the chosen signature source."""
         source = self.sig_source.currentData()
         self.sig_text.setVisible(source == PASTE)
         self.sig_go.setVisible(False)
@@ -516,6 +534,7 @@ class VerifyTab(QWidget):
             self._set_sig_status("Type r, s (two numbers), or paste the hex or DER from the Sign page.")
 
     def _load_sig_file(self) -> None:
+        """Read a signature file (text, or binary DER turned into hex)."""
         path, _ = QFileDialog.getOpenFileName(self, "Load a signature")
         if not path:
             if self._loaded_sig_text is None:
@@ -602,6 +621,7 @@ class VerifyTab(QWidget):
         return pub, message, sig, self.hash_combo.currentData() or DEFAULT_HASH
 
     def run_verify(self, *_: Any) -> None:
+        """Check the inputs, then verify on a background thread so the window stays responsive."""
         if self._busy:
             return
         try:
@@ -617,15 +637,18 @@ class VerifyTab(QWidget):
             return
         trace: list = []
         fn = verify_file if isinstance(message, Path) else verify
+        # Remember which inputs this run used, so a late result for old inputs is ignored.
         revision = self._input_revision
         self._set_busy(True)
 
         def on_done(ok: bool) -> None:
+            """Show the result, unless the inputs changed while verifying."""
             self._set_busy(False)
             if revision == self._input_revision:
                 self._show_result(ok, trace)
 
         def on_error(exc: Exception) -> bool:
+            """Report the error in the banner, unless the inputs changed meanwhile."""
             self._set_busy(False)
             if revision == self._input_revision:
                 self._tamper_note = ""
@@ -635,6 +658,7 @@ class VerifyTab(QWidget):
         run_in_background(fn, pub, message, sig, hash_name, trace, on_done=on_done, on_error=on_error)
 
     def tamper_and_verify(self, *_: Any) -> None:
+        """Change one character of the message and verify again."""
         if self._busy:
             return
         if self._file_path is not None:
@@ -648,6 +672,7 @@ class VerifyTab(QWidget):
         self.run_verify()
 
     def _show_result(self, ok: bool, trace: list) -> None:
+        """Fill the banner and the step list, and tell the app a verification finished."""
         verdict = verdict_from_trace(ok, trace)
         self._has_verdict = True
         note = self._tamper_note
@@ -665,16 +690,19 @@ class VerifyTab(QWidget):
             signal.emit(bool(ok))
 
     def _set_result_card_color(self, color: str) -> None:
+        """Recolour the result card."""
         self.result_card.setProperty("card", color)
         self.result_card.style().unpolish(self.result_card)
         self.result_card.style().polish(self.result_card)
 
     def _set_busy(self, busy: bool) -> None:
+        """Disable the buttons while a verification is running."""
         self._busy = busy
         self.verify_button.setEnabled(not busy)
         self._update_tamper_button()
 
     def _update_tamper_button(self) -> None:
+        """Tampering only works on typed text, not on files."""
         typed = self._file_path is None
         self.tamper_button.setEnabled(typed and not self._busy)
         self.tamper_button.setToolTip(

@@ -106,6 +106,7 @@ class LearnPage(QWidget):
     reading_open: bool = False
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Build the title, explanation, formula and values table."""
         super().__init__(parent)
         self.title_label = QLabel(self.title)
         f = QFont()
@@ -197,6 +198,7 @@ class LearnPage(QWidget):
         layout.addWidget(self.reading_view)
 
     def _show_reading(self, visible: bool) -> None:
+        """Show or hide the 'Go deeper' text and turn its arrow."""
         self.reading_toggle.setArrowType(Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow)
         self.reading_view.setVisible(visible)
 
@@ -211,6 +213,7 @@ class ComingSoonPage(LearnPage):
     """Placeholder for a teammate's step that isn't merged yet."""
 
     def __init__(self, spec: PageModule, reason: str, part: int, parent: QWidget | None = None) -> None:
+        """Name the missing step, who writes it and why it could not load."""
         super().__init__(parent)
         self.title = spec.topic + (f" (part {part})" if spec.expected_steps > 1 else "")
         self.short_title = self.title
@@ -226,6 +229,7 @@ class ErrorPage(LearnPage):
     """Shown in place of a page whose enter() raised, so one bug doesn't kill the tab."""
 
     def show_error(self, page_title: str, exc: Exception) -> None:
+        """Show the error raised by another page."""
         self.title_label.setText(page_title)
         self.set_text(f"<span style='color:#b00020'><b>This step hit an error:</b> "
                       f"{type(exc).__name__}: {exc}</span><br>Tell the page's owner.")
@@ -239,6 +243,7 @@ class ExamplePage(LearnPage):
     title = "Example: the curve we are using"
 
     def enter(self, st: LearnState) -> None:
+        """Show the curve's parameters."""
         c = st.curve
         self.set_text(
             "Every step reads what earlier steps put in the shared state and adds its own "
@@ -260,6 +265,7 @@ class LearnTab(QWidget):
             "numbers\" to repeat the same steps on secp256k1, the curve Bitcoin uses.")
 
     def __init__(self, state: Any = None) -> None:
+        """Load every step and build the stepper and navigation buttons."""
         super().__init__()
         self.app_state = state
         self.loaded = load_page_modules()
@@ -335,6 +341,7 @@ class LearnTab(QWidget):
 
     @staticmethod
     def _make_page(cls: type, spec: PageModule) -> LearnPage:
+        """Create one step, or a placeholder if it fails to build."""
         try:
             page = cls()
             if not isinstance(page, LearnPage):
@@ -345,6 +352,7 @@ class LearnTab(QWidget):
 
     # --- navigation ---------------------------------------------------------
     def go(self, i: int) -> None:
+        """Show step i (kept within range); an error in the step is shown, not raised."""
         if not self.pages:
             return
         self.index = max(0, min(i, len(self.pages) - 1))
@@ -361,10 +369,12 @@ class LearnTab(QWidget):
         self.next_btn.setEnabled(self.index < len(self.pages) - 1)
 
     def next(self) -> None:
+        """Go to the following step."""
         if self.index < len(self.pages) - 1:
             self.go(self.index + 1)
 
     def back(self) -> None:
+        """Go to the previous step."""
         if self.index > 0:
             self.go(self.index - 1)
 

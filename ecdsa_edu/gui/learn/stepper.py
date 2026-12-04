@@ -21,6 +21,7 @@ class StepperBar(QScrollArea):
     stepClicked = Signal(int)
 
     def __init__(self, labels: list[str], parent: QWidget | None = None) -> None:
+        """Make one numbered button per step, joined by arrows."""
         super().__init__(parent)
         self.setObjectName("learnStepper")
         self.setWidgetResizable(True)
@@ -79,10 +80,12 @@ class StepperBar(QScrollArea):
             button.setMinimumWidth(text_width + 44)
 
     def showEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        """Size the buttons once the real fonts are known."""
         self._fit_button_widths()  # fonts are final only after the page enters the window
         super().showEvent(event)
 
     def current(self) -> int:
+        """Index of the highlighted step."""
         return self._group.checkedId()
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt naming)
@@ -90,4 +93,5 @@ class StepperBar(QScrollArea):
         return QSize(0, super().minimumSizeHint().height())
 
     def wheelEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        """Pass the mouse wheel to the page."""
         event.ignore()  # a vertical wheel scrolls the page, not this row

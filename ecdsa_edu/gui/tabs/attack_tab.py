@@ -26,6 +26,7 @@ class AttackTab(QWidget):
     )
 
     def __init__(self, state: Any) -> None:
+        """Build the two lesson buttons; each lesson is created only when first shown."""
         super().__init__()
         self.state = state
         self._current_curve: Any = getattr(state, "curve", None)
@@ -102,11 +103,13 @@ class AttackTab(QWidget):
         super().showEvent(event)
 
     def _show_nonce_reuse(self) -> None:
+        """Switch to the nonce-reuse lesson."""
         self.nonce_button.setChecked(True)
         self._activities.setCurrentWidget(self.nonce_lesson)
         self._style_choices(self.nonce_button)
 
     def _show_birthday_attack(self) -> None:
+        """Switch to the birthday-attack lesson."""
         self.birthday_button.setChecked(True)
         self._activities.setCurrentWidget(self.birthday_lesson)
         self._style_choices(self.birthday_button)

@@ -26,18 +26,21 @@ class LearnState(dict):
     """
 
     def __init__(self, curve: Any = None, msg: bytes = DEFAULT_MESSAGE, **values: Any) -> None:
+        """Create every key (None), then set the curve, message and any given values."""
         super().__init__({k: None for k in LEARN_KEYS})
         self["curve"] = curve
         self["msg"] = msg
         self.update(values)
 
     def __getattr__(self, name: str) -> Any:
+        """Allow st.name as well as st['name'] for reading."""
         try:
             return self[name]
         except KeyError:
             raise AttributeError(name) from None
 
     def __setattr__(self, name: str, value: Any) -> None:
+        """Store st.name = value as a dictionary entry."""
         self[name] = value
 
     def reset(self, curve: Any) -> None:
@@ -69,6 +72,7 @@ PAGE_MODULES: tuple[PageModule, ...] = (
 
 @dataclass
 class LoadedModule:
+    """The result of importing one pages_*.py module."""
     spec: PageModule
     pages: list[type] | None  # None = missing or broken -> show "coming soon"
     error: str = ""

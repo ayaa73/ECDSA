@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Choice:
+    """One possible answer and the feedback it gives."""
     text: str
     correct: bool
     feedback: str  # shown after the student picks this answer
@@ -13,11 +14,13 @@ class Choice:
 
 @dataclass(frozen=True)
 class Question:
+    """A quiz question and its choices."""
     prompt: str
     choices: tuple[Choice, ...]
 
     @property
     def answer_index(self) -> int:
+        """Position of the correct choice."""
         return next(i for i, c in enumerate(self.choices) if c.correct)
 
 

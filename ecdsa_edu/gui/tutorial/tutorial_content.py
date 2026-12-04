@@ -15,6 +15,7 @@ SETTINGS_KEY = "tutorial/show_at_startup"
 
 @dataclass(frozen=True)
 class Frame:
+    """One step of the 60-second story."""
     title: str
     text: str
 
@@ -57,6 +58,7 @@ FACTS: tuple[str, ...] = (
 
 @dataclass(frozen=True)
 class Card:
+    """A clickable card that opens a page."""
     page: str    # sidebar title of the page this card opens
     title: str
     blurb: str   # one short line
@@ -65,6 +67,7 @@ class Card:
 
 @dataclass(frozen=True)
 class Track:
+    """A named row of cards."""
     name: str
     tagline: str
     cards: tuple[Card, ...]
@@ -93,6 +96,7 @@ TRACKS: tuple[Track, ...] = (
 
 @dataclass(frozen=True)
 class Stop:
+    """One entry in the suggested order of pages."""
     page: str  # sidebar title of the page
     what: str  # what to do there, in one short line
 

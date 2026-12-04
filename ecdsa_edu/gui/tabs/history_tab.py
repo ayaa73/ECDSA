@@ -35,6 +35,7 @@ class TimelineStrip(QWidget):
     clicked = Signal(int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """An empty, keyboard-focusable timeline."""
         super().__init__(parent)
         self.items: list[Milestone] = []
         self.selected = -1
@@ -44,15 +45,18 @@ class TimelineStrip(QWidget):
         self.setAccessibleName("Timeline of ECDSA milestones")
 
     def set_items(self, items: list[Milestone], selected: int) -> None:
+        """Replace the milestones shown and resize the strip to fit them."""
         self.items = items
         self.selected = selected
         self.setFixedSize(max(600, 2 * MARGIN_X + SPACING * max(len(items) - 1, 0)), 130)
         self.update()
 
     def _x(self, i: int) -> float:
+        """Horizontal pixel position of milestone i."""
         return MARGIN_X + i * SPACING
 
     def mousePressEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Select the milestone closest to the click."""
         x = event.position().x()
         for i in range(len(self.items)):
             if abs(x - self._x(i)) <= SPACING / 2:
@@ -60,11 +64,13 @@ class TimelineStrip(QWidget):
                 return
 
     def changeEvent(self, event: QEvent) -> None:  # noqa: N802
+        """Repaint when the light/dark theme changes."""
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange):
             self.update()
         super().changeEvent(event)
 
     def paintEvent(self, event: Any) -> None:  # noqa: N802
+        """Draw the line, then a dot, year and category label for each milestone."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         palette = self.palette()
@@ -110,6 +116,7 @@ class HistoryTab(QWidget):
             "is named under the story.")
 
     def __init__(self, state: Any = None) -> None:
+        """Build the filter chips, the timeline, the arrows and the details card."""
         super().__init__()
         self.state = state
         self.active: set[str] = set(CATEGORIES)
@@ -200,6 +207,7 @@ class HistoryTab(QWidget):
 
     # ------------------------------------------------------------ behaviour
     def set_category(self, key: str, on: bool) -> None:
+        """Show or hide one category of milestones."""
         current = self.items[self.index] if 0 <= self.index < len(self.items) else None
         if on:
             self.active.add(key)
@@ -211,6 +219,7 @@ class HistoryTab(QWidget):
         self._refresh()
 
     def select(self, i: int) -> None:
+        """Select milestone i (kept within range) and scroll to it."""
         if not self.items:
             return
         self.index = max(0, min(i, len(self.items) - 1))
@@ -218,9 +227,11 @@ class HistoryTab(QWidget):
         self.strip_scroll.ensureVisible(int(MARGIN_X + self.index * SPACING), 50, SPACING, 0)
 
     def current(self) -> Milestone | None:
+        """The selected milestone, or None if every category is hidden."""
         return self.items[self.index] if 0 <= self.index < len(self.items) else None
 
     def _refresh(self) -> None:
+        """Update the timeline, details and buttons to match the selection."""
         self.strip.set_items(self.items, self.index if self.items else -1)
         m = self.current()
         has = m is not None

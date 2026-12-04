@@ -28,6 +28,7 @@ def fmt_number(value: int, curve: "Curve | None" = None) -> str:
 
 
 def fmt_point(P: Any, curve: "Curve | None" = None) -> str:
+    """A point as (x, y) text; None is the point at infinity."""
     if P is None:
         return "O (the point at infinity)"
     return f"({fmt_number(P[0], curve)}, {fmt_number(P[1], curve)})"
@@ -52,6 +53,7 @@ def signature_formats_available() -> bool:
     return True
 
 
+# A signature typed as two numbers: decimal or 0x-hex, with optional brackets and r= / s= labels.
 _INT = r"(?:0[xX][0-9a-fA-F_]+|[0-9_]+)"
 _PAIR = re.compile(rf"^\s*\(?\s*(?:r\s*=\s*)?({_INT})\s*[,;\s]\s*(?:s\s*=\s*)?({_INT})\s*\)?\s*$")
 
@@ -101,6 +103,7 @@ def tamper_text(text: str) -> tuple[str, str]:
     """
     if not text:
         return "!", "added '!' to the empty message"
+    # Change the middle character, so the edit is easy to spot.
     i = len(text) // 2
     c = text[i]
     if c.isalpha() and c.swapcase() != c:
@@ -117,6 +120,7 @@ def tamper_text(text: str) -> tuple[str, str]:
 # ---------------------------------------------------------------- verdicts
 @dataclass(frozen=True)
 class Verdict:
+    """What the Verify page's result banner shows."""
     valid: bool
     headline: str   # "VALID" / "INVALID"
     reason: str     # one plain sentence
@@ -153,6 +157,7 @@ def verdict_from_trace(valid: bool, trace: "Trace") -> Verdict:
 # ---------------------------------------------------------------- attack
 @dataclass(frozen=True)
 class AttackResult:
+    """The recovered key and nonce side by side with the real ones."""
     match: bool
     recovered_d: int
     real_d: int

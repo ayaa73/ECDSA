@@ -20,6 +20,7 @@ FORMULAS: dict[str, str] = {
 
 
 def main() -> None:
+    """Render every formula in FORMULAS to a PNG in reading/img."""
     out_dir = READING_DIR / "img"
     for name, tex in FORMULAS.items():
         path = render_formula(tex, out_dir / f"{name}.png", fontsize=15)

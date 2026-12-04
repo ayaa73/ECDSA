@@ -63,6 +63,7 @@ class StoryCanvas(QWidget):
     """Draws one frame of the Alice -> Bob story. frame is 0..4."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Start on the first frame with the animation timer stopped."""
         super().__init__(parent)
         self.frame = 0
         self.phase = 0
@@ -73,25 +74,30 @@ class StoryCanvas(QWidget):
         self.setAccessibleName("Illustration of the current story step")
 
     def _advance(self) -> None:
+        """Move the animation one tick; only the last two frames move."""
         self.phase = (self.phase + 1) % 90
         if self.frame in (3, 4):
             self.update()
 
     def showEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Animate only while visible."""
         self._anim.start(40)
         super().showEvent(event)
 
     def hideEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Stop the animation when hidden."""
         self._anim.stop()
         super().hideEvent(event)
 
     def set_frame(self, i: int) -> None:
+        """Show story frame i (kept within range)."""
         self.frame = max(0, min(i, len(FRAMES) - 1))
         self.setAccessibleDescription(FRAMES[self.frame].text)
         self.update()
 
     # ---------------------------------------------------------------- drawing helpers
     def _box(self, p: QPainter, rect: QRectF, text: str, color: str, fill: str = "#ffffff", bold=False) -> None:
+        """Draw a rounded box with centred text."""
         p.setPen(QPen(QColor(color), 2))
         p.setBrush(QColor(fill))
         p.drawRoundedRect(rect, 8, 8)
@@ -103,6 +109,7 @@ class StoryCanvas(QWidget):
         p.drawText(rect.adjusted(4, 2, -4, -2), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, text)
 
     def _person(self, p: QPainter, x: float, name: str) -> None:
+        """Draw a head, shoulders and a name at horizontal position x."""
         p.setPen(QPen(QColor(NAVY), 2))
         p.setBrush(QColor("#f8e6f0"))
         p.drawEllipse(QPointF(x, 70), 22, 22)  # head
@@ -116,6 +123,7 @@ class StoryCanvas(QWidget):
         p.drawText(QRectF(x - 50, 145, 100, 20), Qt.AlignmentFlag.AlignCenter, name)
 
     def _arrow(self, p: QPainter, a: QPointF, b: QPointF, color: str = NAVY) -> None:
+        """Draw a line from a to b with a triangular head at b."""
         p.setPen(QPen(QColor(color), 2.5))
         p.drawLine(a, b)
         v = b - a
@@ -127,6 +135,7 @@ class StoryCanvas(QWidget):
         p.drawPolygon(QPolygonF([b, left, right]))
 
     def paintEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Draw Alice, Bob and whatever the current frame is about."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)
@@ -207,6 +216,7 @@ class HeroBanner(QWidget):
     X0 = -2.1038  # the curve's leftmost point, where x^3 - 3x + 3 = 0
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Precompute the curve points and prepare the animation timer."""
         super().__init__(parent)
         self.setMinimumHeight(230)
         self.t = 0.0
@@ -216,26 +226,32 @@ class HeroBanner(QWidget):
 
     def _build_curve(self) -> list[tuple[float, float]]:
         """One continuous polyline: bottom arm -> left tip -> top arm."""
+        # The power 1.7 puts more sample points near the left tip, where the curve turns sharply.
         xs = [self.X0 + (3.3 - self.X0) * (i / 160) ** 1.7 for i in range(161)]
         top = [(x, math.sqrt(max(0.0, x ** 3 + self.A * x + self.B))) for x in xs]
         return [(x, -y) for x, y in reversed(top)] + top[1:]
 
     def showEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Animate only while visible."""
         self._timer.start(40)
         super().showEvent(event)
 
     def hideEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Stop the animation when hidden."""
         self._timer.stop()
         super().hideEvent(event)
 
     def _tick(self) -> None:
+        """Advance the gliding point and repaint."""
         self.t += 0.0045
         self.update()
 
     def _to_px(self, x: float, y: float, area: QRectF) -> QPointF:
+        """Convert curve coordinates to a pixel position inside area."""
         return QPointF(area.left() + (x + 2.4) / 5.9 * area.width(), area.center().y() - y / 4.6 * area.height() / 1.0)
 
     def paintEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Paint the background, the curve, the moving point and the labels G and Q."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w, h = float(self.width()), float(self.height())
@@ -263,6 +279,7 @@ class HeroBanner(QWidget):
 
         # a glowing point with a fading trail
         n = len(pts)
+        # Position of the gliding point along the list of curve points.
         head = (self.t % 1.0) * (n - 1)
         for k in range(8, -1, -1):
             idx = max(0, int(head - k * 2))
@@ -297,6 +314,7 @@ class QuestCard(QPushButton):
     """A big clickable card that opens one page of the app."""
 
     def __init__(self, page: str, title: str, blurb: str, badge: str = "", parent: QWidget | None = None) -> None:
+        """Lay out the title, optional badge and one-line description."""
         super().__init__(parent)
         self.page = page
         self.setObjectName("questCard")
@@ -329,6 +347,7 @@ class QuestCard(QPushButton):
 
 # ====================================================================== page
 def _restyle(widget: QWidget) -> None:
+    """Make Qt re-apply the style sheet after a property changes."""
     widget.style().unpolish(widget)
     widget.style().polish(widget)
 
@@ -377,6 +396,7 @@ QToolButton#helpToggle { border: 0; font-weight: 700; font-size: 11pt; padding: 
 
 
 def _section(title: str, hint: str = "") -> QWidget:
+    """A section title with an optional hint under it."""
     box = QWidget()
     lay = QVBoxLayout(box)
     lay.setContentsMargins(2, 0, 2, 0)
@@ -400,6 +420,7 @@ class TutorialTab(QWidget):
             "the left too.")
 
     def __init__(self, state: Any = None) -> None:
+        """Build the banner, fact strip, story, live demo, page cards and help box."""
         super().__init__()
         self.state = state
         self._demo_keys: tuple[Any, Any] | None = None
@@ -696,6 +717,7 @@ class TutorialTab(QWidget):
                 w.setGraphicsEffect(None)
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+        """Rebuild the colours when the theme changes."""
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange and hasattr(self, "cards"):
             self._apply_style()
@@ -706,6 +728,7 @@ class TutorialTab(QWidget):
 
     @staticmethod
     def show_at_startup() -> bool:
+        """The saved choice of whether to open this page at startup (default: yes)."""
         value = settings().value(SETTINGS_KEY, True)
         return value not in (False, "false", "0", 0)
 
@@ -722,15 +745,18 @@ class TutorialTab(QWidget):
         self._glide.start()
 
     def next_fact(self) -> None:
+        """Show a different fact from the current one."""
         self._fact_i = (self._fact_i + random.randrange(1, len(FACTS))) % len(FACTS)
         self.fact_label.setText(FACTS[self._fact_i])
 
     def _toggle_help(self, on: bool) -> None:
+        """Show or hide the help box and turn its arrow."""
         self.help_box.setVisible(on)
         self.help_toggle.setArrowType(Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
 
     # ------------------------------------------------------------ story
     def show_frame(self, i: int) -> None:
+        """Show story step i and update the chips and arrows."""
         self.canvas.set_frame(i)
         frame = FRAMES[self.canvas.frame]
         self.frame_title.setText(frame.title)
@@ -742,6 +768,7 @@ class TutorialTab(QWidget):
 
     # ------------------------------------------------------------ live demo
     def _message(self) -> str:
+        """The typed message, or the default one if the box is empty."""
         return self.message_edit.text().strip() or DEMO_MESSAGE
 
     def _message_changed(self, _text: str = "") -> None:
@@ -755,14 +782,17 @@ class TutorialTab(QWidget):
         self._update_demo_buttons()
 
     def _show_banner(self, kind: str, headline: str, detail: str) -> None:
+        """Show a result, or hide the banner when there is no headline."""
         self.banner.show_message(kind, headline, detail)
         self.banner.setVisible(bool(headline))
 
     def _set_card(self, card: QLabel, text: str) -> None:
+        """Fill an info card, hiding it when empty."""
         card.setText(text)
         card.setVisible(bool(text))
 
     def _refresh_badges(self) -> None:
+        """Tick the badges earned so far and show the cheer when all four are."""
         for key, badge in self.badges.items():
             badge.setProperty("done", bool(self._done[key]))
             badge.setText(("✓  " if self._done[key] else "") + self._badge_text[key])
@@ -770,6 +800,7 @@ class TutorialTab(QWidget):
         self.cheer.setVisible(all(self._done.values()))
 
     def _update_demo_buttons(self, busy: bool = False) -> None:
+        """Enable the demo buttons that make sense now and highlight the next one."""
         self.message_edit.setReadOnly(busy)
         self.keys_button.setEnabled(not busy)
         self.sign_button.setEnabled(not busy and self._demo_keys is not None)
@@ -789,6 +820,7 @@ class TutorialTab(QWidget):
             _restyle(b)
 
     def make_keys(self, *_: Any) -> None:
+        """Step 1 of the demo: make a practice key pair."""
         self._demo_sig = None
         self._demo_msg = self._message()
         self._set_card(self.sign_card, "")
@@ -799,6 +831,7 @@ class TutorialTab(QWidget):
         run_in_background(generate_keypair, self.curve, on_done=self._keys_done, on_error=self._failed)
 
     def _keys_done(self, keys: tuple[Any, Any]) -> None:
+        """Show the new keys."""
         self._demo_keys = keys
         priv, pub = keys
         self._set_card(self.keys_card, (
@@ -809,6 +842,7 @@ class TutorialTab(QWidget):
         self._update_demo_buttons()
 
     def sign_message(self, *_: Any) -> None:
+        """Step 2 of the demo: sign the typed message."""
         if self._demo_keys is None:
             return
         self._demo_msg = self._message()
@@ -817,6 +851,7 @@ class TutorialTab(QWidget):
                           on_error=self._failed)
 
     def _sign_done(self, sig: Any) -> None:
+        """Show the signature."""
         self._demo_sig = sig
         self._set_card(self.sign_card, f"<b>Signature</b> on \"{html.escape(self._demo_msg)}\": "
                                f"r = {fmt_number(sig.r, self.curve)}, s = {fmt_number(sig.s, self.curve)}")
@@ -826,6 +861,7 @@ class TutorialTab(QWidget):
         self._update_demo_buttons()
 
     def verify_message(self, message: str | None = None, note: str = "") -> None:
+        """Step 3 of the demo: verify the signature against a message."""
         if self._demo_keys is None or self._demo_sig is None:
             return
         text = message if isinstance(message, str) else self._demo_msg
@@ -834,6 +870,7 @@ class TutorialTab(QWidget):
                           on_done=lambda ok: self._verify_done(ok, text, note), on_error=self._failed)
 
     def _verify_done(self, ok: bool, text: str, note: str) -> None:
+        """Show VALID or INVALID and award the matching badge."""
         shown = html.escape(text)
         if ok:
             self._show_banner("good", "VALID", f"\"{text}\" was signed with Alice's private key.")
@@ -852,6 +889,7 @@ class TutorialTab(QWidget):
         changed, what = tamper_text(text)
         if not verify(pub, changed.encode(), sig):
             return False, changed, f"We {what}."
+        # On toy-17 an edited message can still verify, so try other edits, middle first.
         for i in sorted(range(len(text)), key=lambda k: abs(k - len(text) // 2)):
             letter = text[i]
             for replacement in (letter.swapcase(), "!", "?", "#", "x", "7"):
@@ -863,6 +901,7 @@ class TutorialTab(QWidget):
         return True, changed, f"We {what}."
 
     def tamper_message(self, *_: Any) -> None:
+        """Change one letter and verify again."""
         if self._demo_keys is None or self._demo_sig is None:
             return
         self._update_demo_buttons(busy=True)
@@ -870,6 +909,7 @@ class TutorialTab(QWidget):
                           on_done=lambda result: self._verify_done(*result), on_error=self._failed)
 
     def _failed(self, exc: Exception) -> bool:
+        """Report an error from a background task."""
         self._update_demo_buttons()
         self._show_banner("bad", "Something went wrong", str(exc))
         return True

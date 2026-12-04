@@ -40,6 +40,7 @@ class ReadingView(QTextBrowser):
     """Read-only HTML that grows to fit its text instead of scrolling inside the page."""
 
     def __init__(self, file_name: str, parent: QWidget | None = None) -> None:
+        """Load one reading file with no scrollbars of its own."""
         super().__init__(parent)
         self.file_name = file_name
         self.setObjectName("learnReading")
@@ -52,14 +53,17 @@ class ReadingView(QTextBrowser):
         self._load()
 
     def html_source(self) -> str:
+        """The raw HTML of the reading file."""
         return (READING_DIR / self.file_name).read_text(encoding="utf-8")
 
     def _load(self) -> None:
+        """Show the HTML in the current theme's colours."""
         self.document().setDefaultStyleSheet(reading_css(theme_colors(current_theme())))
         self.setHtml(self.html_source())
         self._fit_height()
 
     def _fit_height(self) -> None:
+        """Make the widget exactly as tall as its text at the current width."""
         width = self.viewport().width()
         if width <= 0:
             return
@@ -68,18 +72,22 @@ class ReadingView(QTextBrowser):
         self.setFixedHeight(int(self.document().size().height()) + margins.top() + margins.bottom() + 4)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        """A new width changes the text height, so fit again."""
         super().resizeEvent(event)
         if event.oldSize().width() != event.size().width():
             self._fit_height()
 
     def showEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        """The width is final once shown, so fit again."""
         super().showEvent(event)
         self._fit_height()
 
     def changeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        """Reload when the theme changes."""
         super().changeEvent(event)
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange):
             self._load()  # light/dark theme switched: rebuild with the new colours
 
     def wheelEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        """Pass the mouse wheel to the page."""
         event.ignore()  # nothing to scroll here: let the page scroll

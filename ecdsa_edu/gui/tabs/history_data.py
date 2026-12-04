@@ -13,6 +13,7 @@ __all__ = ["Milestone", "MILESTONES", "CATEGORIES", "filter_milestones"]
 
 @dataclass(frozen=True)
 class Category:
+    """A kind of milestone: its filter label and dot colour."""
     key: str
     label: str
     color: str  # always shown together with the label, never color alone
@@ -28,6 +29,7 @@ CATEGORIES: dict[str, Category] = {
 
 @dataclass(frozen=True)
 class Milestone:
+    """One event on the timeline, with its source."""
     year: int
     title: str
     category: str          # a key of CATEGORIES

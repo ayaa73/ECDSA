@@ -93,6 +93,7 @@ class CollisionSearch:
     """Hash brand-new messages one at a time until two share a digest of ``bits`` bits."""
 
     def __init__(self, bits: int, hash_name: str = "sha256", prefix: str = "Memo"):
+        """Check the settings and start with no messages seen."""
         if not isinstance(bits, int) or isinstance(bits, bool) or not 1 <= bits <= MAX_SEARCH_BITS:
             raise ValueError(f"bits must be an integer from 1 to {MAX_SEARCH_BITS}")
         truncated_hash(b"", 1, hash_name)  # validates the hash name early, with the usual clear error
@@ -101,7 +102,9 @@ class CollisionSearch:
         self._seen: dict[int, tuple[str, int]] = {}
 
     def step(self, trace=None) -> SearchStep:
+        """Hash one new message and report whether its digest was seen before."""
         self.count += 1
+        # The counter and random hex keep every message different from the earlier ones.
         message = f"{self.prefix} {self.count}·{token_hex(3)}"
         digest = truncated_hash(message.encode(), self.bits, self.hash_name)
         earlier = self._seen.get(digest)
@@ -113,6 +116,7 @@ class CollisionSearch:
         return SearchStep(self.count, message, digest, earlier)
 
     def run_to_collision(self) -> SearchStep:
+        """Keep hashing until two messages share a digest; return that step."""
         while True:
             result = self.step()
             if result.earlier is not None:

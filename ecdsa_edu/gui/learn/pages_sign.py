@@ -77,6 +77,7 @@ def _sign_with_k(st: LearnState) -> list:
 
 # ================================================================== step 3
 class HashPage(LearnPage):
+    """Step 3: turn the message into the number e."""
     title = "Step 3: Alice hashes her message"
     short_title = "Hash"
     HELP = ("Step 3 turns the message into a number e. SHA-256 makes a 256-bit fingerprint of the message, and "
@@ -84,6 +85,7 @@ class HashPage(LearnPage):
             "bits were dropped, and the final e that the signature uses.")
 
     def enter(self, st: LearnState) -> None:
+        """Hash the message and show how the digest is cut down to e."""
         if st.curve is None:
             self.set_text("<i>This step needs a curve (step 1).</i>")
             return
@@ -114,6 +116,7 @@ class HashPage(LearnPage):
 
 # ================================================================== step 4
 class NoncePage(LearnPage):
+    """Step 4: the secret nonce k and the value r."""
     title = "Step 4: Alice picks a secret k and computes r"
     short_title = "Nonce k and r"
     HELP = ("Step 4 shows the secret nonce k and the first half of the signature, r = x(k·G) mod n. By default k "
@@ -121,6 +124,7 @@ class NoncePage(LearnPage):
             "random k\" and watch r change; \"Back to the RFC 6979 k\" restores the real one.")
 
     def __init__(self, parent: Any = None) -> None:
+        """Add the controls for trying your own k."""
         super().__init__(parent)
         self.k_box = QSpinBox()
         self.k_box.setPrefix("k = ")
@@ -144,6 +148,7 @@ class NoncePage(LearnPage):
         self.st: LearnState | None = None
 
     def enter(self, st: LearnState) -> None:
+        """Set the allowed range of k and show the current signature."""
         self.st = st
         if st.curve is None:
             self.set_text("<i>This step needs a curve (step 1).</i>")
@@ -161,23 +166,27 @@ class NoncePage(LearnPage):
         self._show()
 
     def _k_typed(self, value: int) -> None:
+        """The student typed their own k."""
         if self.st is not None and value != self.st.k:
             self.st.k = value
             self.st["k_source"] = "chosen"
             self._show()
 
     def _new_random_k(self, *_: Any) -> None:
+        """Try a random k."""
         if self.st is not None and self.st.curve is not None:
             self.st.k = 1 + secrets.randbelow(self.st.curve.n - 1)
             self.st["k_source"] = "chosen"
             self._show()
 
     def _use_rfc6979(self, *_: Any) -> None:
+        """Return to the deterministic k."""
         if self.st is not None and self.st.curve is not None:
             self.st["k_source"] = "rfc6979"
             self._show()
 
     def _show(self) -> None:
+        """Sign with the current k and show k, R and r, or why that k is unusable."""
         st = self.st
         rfc = st["k_source"] == "rfc6979"
         self.rfc_button.setEnabled(not rfc)
@@ -211,6 +220,7 @@ class NoncePage(LearnPage):
 
 # ================================================================== step 5
 class SPage(LearnPage):
+    """Step 5: compute s, completing the signature."""
     title = "Step 5: Alice computes s and the signature is ready"
     short_title = "Signature s"
     HELP = ("Step 5 computes the second half of the signature, s = k⁻¹ (e + r·d) mod n. The table shows how k⁻¹ "
@@ -218,6 +228,7 @@ class SPage(LearnPage):
             "is the finished signature that step 6 checks.")
 
     def enter(self, st: LearnState) -> None:
+        """Show how k is inverted and how s is built."""
         if st.curve is None:
             self.set_text("<i>This step needs a curve (step 1).</i>")
             return

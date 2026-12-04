@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
 
 def _fmt(v: int) -> str:
+    """Decimal for small numbers, hex for big ones (for the trace)."""
     return str(v) if v.bit_length() <= 64 else hex(v)
 
 

@@ -27,6 +27,7 @@ class SimpleTraceView(QTextBrowser):
         self.setPlaceholderText("The steps of the calculation will appear here.")
 
     def set_trace(self, trace: list) -> None:
+        """Show the trace as numbered steps, each with its formula and values."""
         parts = []
         for i, step in enumerate(trace or [], 1):
             rows = "".join(
@@ -40,6 +41,7 @@ class SimpleTraceView(QTextBrowser):
         self.setHtml("".join(parts))
 
     def clear_trace(self) -> None:
+        """Empty the view."""
         self.clear()
 
 
@@ -65,6 +67,7 @@ class ResultBanner(QLabel):
     }
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Build an empty banner; show_message() fills it."""
         super().__init__(parent)
         self.setWordWrap(True)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -73,6 +76,7 @@ class ResultBanner(QLabel):
         self.show_message("info", "", "")
 
     def show_message(self, kind: str, headline: str, detail: str) -> None:
+        """Show a result of the given kind ("good", "bad" or "info"); empty text clears it."""
         _, _, mark = self.STYLES[kind]
         self.kind = kind
         self.headline = headline
@@ -81,6 +85,7 @@ class ResultBanner(QLabel):
             self.setProperty("result", "")
             self.style().unpolish(self); self.style().polish(self)
             return
+        # The theme colours the box by this property; unpolish/polish makes Qt re-apply it.
         self.setProperty("result", kind)
         self.style().unpolish(self); self.style().polish(self)
         big = f"<span style='font-size:22pt; font-weight:bold'>{mark} {html.escape(headline)}</span>"
@@ -88,11 +93,13 @@ class ResultBanner(QLabel):
 
 
 def heading(text: str) -> QLabel:
+    """A large bold page title."""
     label = QLabel(f"<span style='font-size:16pt; font-weight:bold'>{html.escape(text)}</span>")
     return label
 
 
 def explanation(text_html: str) -> QLabel:
+    """A word-wrapped rich-text paragraph whose links open in the browser."""
     label = QLabel(text_html)
     label.setWordWrap(True)
     label.setTextFormat(Qt.TextFormat.RichText)

@@ -41,6 +41,7 @@ def _proof_html(proof: str) -> str:
     code: list[str] = []
 
     def flush_code() -> None:
+        """Write the collected equation lines as one monospace block."""
         if code:
             parts.append(
                 "<pre style=\"font-family:'JetBrains Mono',Consolas,monospace; font-size:9pt;\">"
@@ -62,6 +63,7 @@ def _proof_html(proof: str) -> str:
 
 
 class VerifyPage(LearnPage):
+    """Step 6: Bob checks the signature."""
     title = "Step 6: Bob verifies the signature"
     short_title = "Verify"
     reading = "verify.html"
@@ -71,6 +73,7 @@ class VerifyPage(LearnPage):
             "r, the signature is VALID. The box below the table explains why this always works.")
 
     def enter(self, st: LearnState) -> None:
+        """Verify with the core function and show the intermediate values."""
         if st.curve is None:
             self._unavailable("the curve registry (P1) isn't merged yet")
             return
@@ -127,12 +130,14 @@ class VerifyPage(LearnPage):
         return "<i>(The signing steps aren't in the walkthrough yet, so a fresh key and signature were made for this step.)</i><br><br>"
 
     def _unavailable(self, why: str) -> None:
+        """Explain why this step cannot run yet."""
         self.set_text(f"<i>This step will work once {html.escape(why)}.</i>")
         self.set_formula("")
         self.set_values({})
 
 
 class PitfallsPage(LearnPage):
+    """Step 7: common implementation mistakes (reading only)."""
     title = "Step 7: The classic ECDSA pitfalls"
     short_title = "Pitfalls"
     reading = "pitfalls.html"
@@ -142,6 +147,7 @@ class PitfallsPage(LearnPage):
             "Demo page lets you try the first one yourself.")
 
     def __init__(self, parent=None) -> None:
+        """Set the introduction; the content comes from the reading file."""
         super().__init__(parent)
         self.set_text("The math of ECDSA is sound, but small implementation mistakes have broken it many times. "
                       "These are the classic ones, each with a real incident.")
@@ -153,12 +159,14 @@ class PitfallsPage(LearnPage):
 
 
 class QuizPage(LearnPage):
+    """Step 8: multiple-choice questions with instant feedback."""
     title = "Step 8: Quiz"
     short_title = "Quiz"
     HELP = ("Three questions on what you just saw. Click an answer to see right away whether it's correct and "
             "why. You can change your answers; the score at the bottom updates.")
 
     def __init__(self, parent=None) -> None:
+        """Build one group of radio buttons per question."""
         super().__init__(parent)
         self.set_text("Three questions on what you just saw. Pick an answer to get feedback.")
         self.set_formula("")
@@ -188,6 +196,7 @@ class QuizPage(LearnPage):
         self.answers: dict[int, bool] = {}
 
     def answer(self, question_index: int, choice_index: int) -> None:
+        """Give feedback for the picked choice and update the score."""
         ok, text = check_answer(QUIZ[question_index], choice_index)
         self.answers[question_index] = ok
         color, mark = ("#1e7e34", "✔ Correct.") if ok else ("#b00020", "✘ Not quite.")
@@ -202,6 +211,7 @@ class QuizPage(LearnPage):
 
 
 class GlossaryPage(LearnPage):
+    """Step 9: the glossary (reading only)."""
     title = "Step 9: Glossary"
     short_title = "Glossary"
     reading = "glossary.html"
@@ -209,6 +219,7 @@ class GlossaryPage(LearnPage):
     HELP = "Every term used in the walkthrough and in the app, with a one-line meaning."
 
     def __init__(self, parent=None) -> None:
+        """Set the introduction; the terms come from the reading file."""
         super().__init__(parent)
         self.set_text("Every term used in this walkthrough and in the rest of the app, in one place.")
         self.set_formula("")

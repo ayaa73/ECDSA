@@ -28,6 +28,7 @@ def _fmt(v: int) -> str:
 
 
 def _fmt_point(P: tuple[int, int] | None) -> str:
+    """A point as text for the trace; None is the point at infinity."""
     return "O (point at infinity)" if P is None else f"({_fmt(P[0])}, {_fmt(P[1])})"
 
 
@@ -75,6 +76,7 @@ def _verify_digest(pub: "PublicKey", e: int, sig: "Signature",
     n, G, Q = curve.n, curve.G, pub.Q
     r, s = sig.r, sig.s
 
+    # Undo the signer's s: w is the inverse of s modulo the group order n.
     w = inv_mod(s, n)
     add_step(trace, "Compute w = s^-1 mod n", "w = s^-1 mod n", s=_fmt(s), w=_fmt(w))
 
@@ -83,6 +85,7 @@ def _verify_digest(pub: "PublicKey", e: int, sig: "Signature",
     add_step(trace, "Compute u1 and u2", "u1 = e*w mod n,  u2 = r*w mod n",
              e=_fmt(e), r=_fmt(r), u1=_fmt(u1), u2=_fmt(u2))
 
+    # X rebuilds the signer's point R = k*G using only public values.
     P1 = scalar_mult(curve, u1, G)
     P2 = scalar_mult(curve, u2, Q)
     X = point_add(curve, P1, P2)
