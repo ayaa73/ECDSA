@@ -14,15 +14,15 @@ and watch what goes wrong when a nonce is reused.
 
 | Page | What you can do | Owner |
 |---|---|---|
-| Keys | Generate / type a private key and copy it (it is never saved), watch `Q = d·G`, save and load the public key, export a self-signed X.509 certificate | P2 |
-| Sign | Hash (SHA-512 by default) and sign messages or files (max 10 MB), with the full trace | P3 |
-| Verify | Verify signatures with a public key or an X.509 certificate, with the full trace | P4 |
-| Curve Explorer | Explore curves, point addition and scalar multiplication | P1 |
-| Learn ECDSA | Guided walkthrough of the whole signature story, one step per page, with "Go deeper" theory, the classic pitfalls, a quiz and a glossary | P4 (frame) + everyone's pages |
-| Attack Demo | Recover the private key from two signatures that reused a nonce | P4 |
-| Verification Game | Solve a signed-threat case by testing suspects' public keys (full screen) | Game |
-| Pirate Adventure | Sail to the treasure by computing a public key and signing a map on toy-17 | P1 |
-| Key Collision | Recover k and d from two signatures that share a nonce | P1 |
+| Keys | Generate / type a private key and copy it (it is never saved), watch `Q = d·G`, save and load the public key, export a self-signed X.509 certificate | Serena Soubra |
+| Sign | Hash (SHA-512 by default) and sign messages or files (max 10 MB), with the full trace | Mira Faraj |
+| Verify | Verify signatures with a public key or an X.509 certificate, with the full trace | Aya Halawi |
+| Curve Explorer | Explore curves, point addition and scalar multiplication | Maria Bou Khalil |
+| Learn ECDSA | Guided walkthrough of the whole signature story, one step per page, with "Go deeper" theory, the classic pitfalls, a quiz and a glossary | Aya Halawi (frame) + everyone's pages |
+| Attack Demo | Recover the private key from two signatures that reused a nonce | Aya Halawi |
+| Verification Game | Solve a signed-threat case by testing suspects' public keys (full screen) | Mira Faraj |
+| Pirate Adventure | Sail to the treasure by computing a public key and signing a map on toy-17 | Serena Soubra |
+| Key Collision | Recover k and d from two signatures that share a nonce | Maria Bou Khalil |
 
 The pages are listed in the sidebar on the left: History, Start here, Overview and the
 learning pages first, then the games under a "Games & Practice" divider. A slim "Session"
@@ -89,20 +89,20 @@ for the operating system it runs on, so build on Windows for Windows, on macOS f
 ```
 ecdsa_edu/
   core/                    math and protocol - no GUI imports
-    trace.py  field.py  curve.py  curves_registry.py        P1
-    types.py  keys.py  key_io.py                             P2
-    hashing.py  rfc6979.py  sign.py  sig_encoding.py         P3
-    verify.py  attacks.py                                    P4
+    trace.py  field.py  curve.py  curves_registry.py        Maria Bou Khalil
+    types.py  keys.py  key_io.py                             Serena Soubra
+    hashing.py  rfc6979.py  sign.py  sig_encoding.py         Mira Faraj
+    verify.py  attacks.py                                    Aya Halawi
   gui/                     PySide6 - no math, only calls into core
-    app.py  main_window.py  app_state.py                     P2
-    widgets/   bigint_field.py  hex_field.py  worker.py      P2
-               trace_viewer.py                               P3
-    tabs/      curve_explorer_tab.py                         P1
-               keys_tab.py  custom_curve_dialog.py           P2
-               sign_tab.py                                   P3
-               verify_tab.py  attack_tab.py                  P4
-    learn/     wizard.py                                     P4
-               pages_curve.py / _keys / _sign / _verify      P1 / P2 / P3 / P4
+    app.py  main_window.py  app_state.py                     Serena Soubra
+    widgets/   bigint_field.py  hex_field.py  worker.py      Serena Soubra
+               trace_viewer.py                               Mira Faraj
+    tabs/      curve_explorer_tab.py                         Maria Bou Khalil
+               keys_tab.py  custom_curve_dialog.py           Serena Soubra
+               sign_tab.py                                   Mira Faraj
+               verify_tab.py  attack_tab.py                  Aya Halawi
+    learn/     wizard.py                                     Aya Halawi
+               pages_curve.py / _keys / _sign / _verify      Maria / Serena / Mira / Aya
                reading/*.html  ("Go deeper" theory)          each owner
 tests/                     pytest + pytest-qt
 docs/report/               one report section per person
@@ -183,9 +183,11 @@ but they are **not encrypted**.
 
 ## Team
 
-| | Topic |
+All four members contributed equally.
+
+| Member | Topic |
 |---|---|
-| P1 | Curves and point arithmetic |
-| P2 | Keys, application shell, custom-curve dialog, packaging |
-| P3 | Hashing and signing, TraceViewer |
-| P4 | Verification and nonce-reuse attack, Learn wizard and its reading, report |
+| Maria Bou Khalil | Curves and point arithmetic, Key Collision game |
+| Serena Soubra | Keys, application shell, custom-curve dialog, packaging, Pirate Adventure game |
+| Mira Faraj | Hashing and signing, TraceViewer, Verification Game |
+| Aya Halawi | Verification and nonce-reuse attack, bug fixes and frontend issues |
