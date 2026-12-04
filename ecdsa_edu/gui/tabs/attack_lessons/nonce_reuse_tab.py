@@ -1,8 +1,8 @@
-"""Learn page: ECDSA nonce reuse, step by step (PySide6).
+"""P3 Learn page: ECDSA nonce reuse, step by step (PySide6).
 
-The live demo uses the app's own back end (``sign`` with a supplied k and
-``recover_from_nonce_reuse``), so what you see is what your Sign page would produce.
-Page contract: ``NonceReuseTab(state)``, ``set_curve(curve)``, ``HELP``.
+The live demo uses the app's own back end (sign with a supplied k and
+recover_from_nonce_reuse from P4's recovery core), so what you see is what your Sign page would produce.
+Page contract: NonceReuseTab(state), set_curve(curve), HELP.
 """
 from __future__ import annotations
 
@@ -33,6 +33,8 @@ def _random_ks(n: int):
 
 
 class NonceReuseTab(LessonPage):
+    """Interactive P3 lesson showing how reuse of one secret nonce exposes the private key."""
+
     HELP = ("If the same secret nonce k signs two different messages, the two signatures share the same r, and anyone can "
             "calculate k and then the private key d with a little algebra. Use the live demo to watch a repeat happen, then "
             "solve for k and d yourself.")
@@ -49,6 +51,7 @@ class NonceReuseTab(LessonPage):
         self.reset_demo()
 
     def set_curve(self, curve) -> None:  # the lesson is written around toy-97 (n = 79)
+        """Accept the shared page contract while keeping the lesson's fixed toy-97 examples."""
         pass
 
     # ------------------------------------------------------------------------------------ the text
@@ -107,6 +110,8 @@ class NonceReuseTab(LessonPage):
                           "result against Q.)", "dim"))
         self._demo(s)
 
+        # RFC 6979 is explained here instead of inside the simulator. toy-97 has only 78 possible k values,
+        # so deterministic nonces would also repeat there and wrongly make RFC 6979 look unsafe.
         s = self.section(5, "The fix: deterministic k with RFC 6979")
         s.addWidget(label("<b>RFC 6979</b> avoids depending on a random-number generator for each signature. It derives k with "
                           "HMAC from the private key d and the message hash e. The attack simulator above stays in random mode so "
@@ -135,6 +140,7 @@ class NonceReuseTab(LessonPage):
         table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # The second value is the number of possible nonces, n - 1.
         sizes = (
             ("79 (toy-97)", 78),
             ("2^32", 1 << 32),
@@ -269,6 +275,7 @@ class NonceReuseTab(LessonPage):
             style = f' style="background-color:{c["pink"]};"' if row["i"] == self.hit else ""
             out.append(f"<span{style}>#{row['i']} e={row['e']} r={row['r']} s={row['s']} &nbsp;{k}</span>")
         self.rows_lab.setText("<br>".join(out))
+        # Newest rows are at the top, so reset the log's own scrollbar instead of moving the page.
         self.rows_scroll.verticalScrollBar().setValue(0)
 
     def _toggle_run(self):
@@ -294,6 +301,8 @@ class NonceReuseTab(LessonPage):
             ks = iter([forced_k])
         else:
             ks = _random_ks(n)
+        # k is picked here and handed to sign() so the ring can show it. The attacker side
+        # only ever uses the messages, r and s. If sign() rejects a k (r = 0 or s = 0), the loop draws another.
         sig = k = None
         for k in ks:
             try:
@@ -313,12 +322,14 @@ class NonceReuseTab(LessonPage):
             self._render_rows()
             return
         self.hit = row["i"]
+        # Equal e mod n gives two identical equations, so there is nothing to solve.
         if (prev["e"] - e) % n == 0:
             self._render_rows()
             self._note("The same message hash (as far as ECDSA can tell, e mod n) and the same k: the same signature again "
                        f"(s = {sig.s}). Nothing new leaks. This is the harmless case, and it is exactly what deterministic signing "
                        "does for a repeated message.")
             return
+        # A repeated r is only a warning sign. The recovery attempt decides whether k was really reused.
         win = self._solve(prev, row)
         if win is None:
             # r matched only because x mod n wrapped around (x and x + n are different points): not a reused k
@@ -340,6 +351,7 @@ class NonceReuseTab(LessonPage):
         except ValueError:
             return None
 
+        # The true k values only label the explanation; d itself comes from recover_from_nonce_reuse.
         same_k = prev["k"] == row["k"]
         return {
             "lab": "the same k" if same_k else "k and n−k (same x-coordinate)",

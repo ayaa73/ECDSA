@@ -1,6 +1,6 @@
-"""Shared building blocks for the birthday-attack and nonce-reuse Learn pages.
+"""Shared building blocks for P3's birthday-attack and nonce-reuse Learn pages.
 
-Everything is painted or styled from the app's own theme (``theme_colors``), so the pages follow the
+Everything is painted or styled from the app's own theme (theme_colors), so the pages follow the
 light/dark Wine-to-Rosewood switch.  Prose uses Georgia; numbers and formulas use a typewriter face.
 """
 from __future__ import annotations
@@ -258,6 +258,7 @@ class RingWidget(QWidget):
         self.setMinimumSize(300, 300)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.timer = QTimer(self)
+        # About 60 frames per second, and only while the ring is visible (see showEvent and hideEvent).
         self.timer.setInterval(16)
         self.timer.timeout.connect(self._tick)
 
@@ -296,6 +297,7 @@ class RingWidget(QWidget):
         self.update()
 
     def _tick(self):
+        # Ease the collision highlight toward its target a little on every frame.
         self.fade += (self.fade_target - self.fade) * .07
         self.update()
 
@@ -489,7 +491,7 @@ class AskRow(QWidget):
 
 
 class _ThemeWatcher(QObject):
-    """Calls ``callback`` when the app's light/dark theme changes.
+    """Calls callback when the app's light/dark theme changes.
 
     It is parented to the page, so Qt removes the application-wide event filter automatically when the
     page is destroyed (no dangling filter, no work at interpreter shutdown).
@@ -502,6 +504,8 @@ class _ThemeWatcher(QObject):
 
     def eventFilter(self, obj, event):
         try:
+            # A theme switch shows up as a change to the dynamic "theme" property, so that is the only event handled.
+            # RuntimeError is ignored because the page may already be deleted while Qt still delivers events.
             if event.type() == QEvent.Type.DynamicPropertyChange and event.propertyName() == b"theme":
                 self._callback()
         except RuntimeError:

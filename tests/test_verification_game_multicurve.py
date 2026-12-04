@@ -1,4 +1,4 @@
-"""Small, browser-independent checks for the verification game's host bridge."""
+"""Small, browser-independent checks for P3's verification-game host bridge."""
 
 from ecdsa_edu.core.curves_registry import get_curve
 from ecdsa_edu.gui.games.verification_game_tab import VerificationGameTab

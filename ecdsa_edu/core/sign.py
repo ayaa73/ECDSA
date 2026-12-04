@@ -73,6 +73,7 @@ def _sign_digest(
                 raise ValueError("the supplied nonce produced the point at infinity")
             continue
 
+        # r depends only on k, which is why two signatures with the same k share the same r.
         r = R[0] % n
         add_step(
             trace,
@@ -83,12 +84,15 @@ def _sign_digest(
             Ry=R[1],
             r=r,
         )
+        # r = 0 or s = 0 would give a signature that cannot be verified. RFC 6979 and random
+        # mode just move on to the next k, but a manual k has no replacement, so it raises.
         if r == 0:
             if manual_k:
                 raise ValueError("the supplied nonce produced r = 0")
             add_step(trace, "Reject this nonce", "r = 0, so try another k", k=nonce)
             continue
 
+        # n is prime, so every k in [1, n-1] has an inverse modulo n.
         k_inverse = inv_mod(nonce, n)
         s = (k_inverse * (e + r * d)) % n
         add_step(
@@ -121,10 +125,10 @@ def sign(
     deterministic: bool = True,
     trace: "Trace | None" = None,
 ) -> Signature:
-    """Sign a byte message and return its ``Signature(r, s)``.
+    """Sign a byte message and return its Signature(r, s).
 
-    By default RFC 6979 chooses ``k`` deterministically.  A caller may set
-    ``deterministic=False`` for a fresh random nonce, or supply ``k`` directly
+    By default RFC 6979 chooses k deterministically.  A caller may set
+    deterministic=False for a fresh random nonce, or supply k directly
     for a classroom example and the nonce-reuse demonstration.
     """
     if not isinstance(msg, bytes):
@@ -141,14 +145,15 @@ def sign_file(
     trace: "Trace | None" = None,
 ) -> Signature:
     """Sign a file without reading the complete file into memory."""
+    # Only the hashing differs from sign(); both use the same _sign_digest equations.
     e = hash_file(path, priv.curve, hash_name, trace)
     return _sign_digest(priv, e, hash_name, None, deterministic, trace)
 
 
 def normalize_low_s(sig: Signature, n: int) -> Signature:
-    """Return the equivalent signature whose ``s`` value is at most ``n/2``.
+    """Return the equivalent signature whose s value is at most n/2.
 
-    ECDSA accepts both ``s`` and ``n-s``. This signature malleability lets one
+    ECDSA accepts both s and n-s. This signature malleability lets one
     valid signature have two encodings, so low-s normalization gives encoders
     one predictable representation. Signing does not apply it by default.
     """

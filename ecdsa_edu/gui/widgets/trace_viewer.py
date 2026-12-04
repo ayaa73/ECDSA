@@ -1,10 +1,10 @@
 """Display core calculation traces as readable, interactive steps (owner: P3).
 
-Every core module records its mathematics as ``TraceStep`` objects. Pages hand
-that list to ``TraceViewer`` instead of rebuilding formulas in the GUI. The
+Every core module records its mathematics as TraceStep objects. Pages hand
+that list to TraceViewer instead of rebuilding formulas in the GUI. The
 widget supports a full overview and a one-step-at-a-time teaching mode.
 
-Run ``python -m ecdsa_edu.gui.widgets.trace_viewer`` for a fake-trace demo.
+Run python -m ecdsa_edu.gui.widgets.trace_viewer for a fake-trace demo.
 
 Layout rule: the viewer must never make its page wider than the window. Its
 buttons wrap onto a second line (FlowLayout) and long numbers get invisible
@@ -40,6 +40,8 @@ from ecdsa_edu.gui.widgets.wrap import soft_wrap as _soft_wrap
 __all__ = ["TraceViewer"]
 
 
+# Matches values like "26" or "26 (0x1a)". Digests, points and words do not match, so they are
+# never reformatted when the decimal/hex toggle changes.
 _DECIMAL_WITH_OPTIONAL_HEX = re.compile(r"^(-?\d+)(?:\s+\(0x[0-9a-fA-F]+\))?$")
 
 _TEACHING_NAMES = {
@@ -288,7 +290,7 @@ class _StepPanel(QFrame):
 
 
 class TraceViewer(QWidget):
-    """Expandable and step-by-step display for a list of ``TraceStep`` objects."""
+    """Expandable and step-by-step display for a list of TraceStep objects."""
 
     PAGE_SIZE = 24
 
@@ -298,6 +300,7 @@ class TraceViewer(QWidget):
         self.setObjectName("traceViewer")
         self._trace: Trace = []
         self._panels: list[_StepPanel] = []
+        # None means every step is shown; a number is the current step on this page in step-through mode.
         self._step_index: int | None = None
         self._page_scroll: QScrollArea | None = None
         self._page = 0
@@ -380,7 +383,7 @@ class TraceViewer(QWidget):
         self.content.setVisible(bool(self._panels))
 
     def set_trace(self, trace: Trace) -> None:
-        """Replace the displayed calculation with ``trace`` and show all steps."""
+        """Replace the displayed calculation with trace and show all steps."""
         self._trace = list(trace)
         self._step_index = None
         self._page = 0
@@ -396,6 +399,7 @@ class TraceViewer(QWidget):
     def _render_page(self) -> None:
         self._clear_panels()
         start = self._page * self.PAGE_SIZE
+        # Only one page of step cards exists at a time, so a very long trace does not build hundreds of widgets.
         steps = self._trace[start:start + self.PAGE_SIZE] if self.next_page_button is not None else self._trace
         for number, step in enumerate(steps, start=start + 1):
             panel = _StepPanel(number, step, self.content)
@@ -418,12 +422,14 @@ class TraceViewer(QWidget):
         self._show_current_step()
 
     def previous_step(self) -> None:
+        """Move one step backward while the viewer is in step-through mode."""
         if self._step_index is None or self._step_index <= 0:
             return
         self._step_index -= 1
         self._show_current_step()
 
     def next_step(self) -> None:
+        """Move one step forward while the viewer is in step-through mode."""
         if self._step_index is None or self._step_index >= len(self._panels) - 1:
             return
         self._step_index += 1
@@ -438,6 +444,7 @@ class TraceViewer(QWidget):
     def as_text(self) -> str:
         """Return the complete trace as readable plain text."""
         chunks = []
+        # Copy the whole trace, not just the page currently on screen.
         for number, step in enumerate(self._trace, start=1):
             lines = [f"Step {number}: {_teaching_text(step.title)}",
                      f"Formula: {_teaching_text(step.formula) or '(none)'}"]

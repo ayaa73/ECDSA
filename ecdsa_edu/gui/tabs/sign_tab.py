@@ -1,7 +1,7 @@
 """Practical ECDSA signing page (owner: P3).
 
 Students use this page to sign text or a file. The page never
-implements cryptographic arithmetic: it calls the P3 core functions, displays
+implements cryptographic arithmetic: it calls the core signing functions, displays
 their result, and hands their recorded steps to the shared trace widget.
 """
 from __future__ import annotations
@@ -112,7 +112,7 @@ def _hide_private_values(trace: list) -> list[TraceStep]:
 
 
 class SignTab(QWidget):
-    """Sign text or a file using the private key stored in ``AppState``."""
+    """Sign text or a file using the private key stored in AppState."""
 
     HELP = (
         "Enter a message (or choose a file) and press Sign to create an ECDSA signature. "
@@ -337,7 +337,7 @@ class SignTab(QWidget):
 
     # ---------------------------------------------------------------- input
     def choose_file(self) -> None:
-        """Choose a file; signing later uses ``sign_file`` and chunked hashing."""
+        """Choose a file; signing later uses sign_file and chunked hashing."""
         path, _ = QFileDialog.getOpenFileName(self, "Choose a file to sign", "", "All files (*)")
         if not path:
             return
@@ -378,6 +378,7 @@ class SignTab(QWidget):
         """A previous result no longer describes the visible input."""
         if self._last_signature is not None:
             self._clear_result()
+            # Also clear the shared signature so other pages do not reuse one that no longer matches.
             if self.state.last_sig is not None:
                 self.state.set_signature(None, None)
 
@@ -401,13 +402,16 @@ class SignTab(QWidget):
             set_message(self.status, "Manual k is available for text messages only.", "warning")
             return
 
+        # The core signs bytes, so the typed text is encoded as UTF-8 here.
         message = self.message_edit.toPlainText().encode("utf-8")
         hash_name = str(self.hash_combo.currentData() or DEFAULT_HASH)
         self._busy = True
+        # Remember the key that started this job so a late result for an old key is not shown.
         self._job_priv = priv
         self._job_hash = hash_name
         self.sign_button.setEnabled(False)
         set_message(self.status, "Signing…", "info")
+        # Large files and big curves can take a moment, so the core call runs off the GUI thread.
         run_in_background(
             _sign_request,
             priv,
@@ -451,6 +455,7 @@ class SignTab(QWidget):
         sig = self._last_signature
         if sig is None or self._curve is None:
             return
+        # Pad r and s to the byte length of n, the same width the fixed hex encoding uses.
         size = (self._curve.n.bit_length() + 7) // 8
         self.r_output.set_hex(sig.r.to_bytes(size, "big").hex())
         self.s_output.set_hex(sig.s.to_bytes(size, "big").hex())

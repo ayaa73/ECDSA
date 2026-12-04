@@ -1,4 +1,4 @@
-"""Tests for core/birthday.py (P4): birthday-attack arithmetic and search."""
+"""Tests for P3 birthday-attack arithmetic and collision search."""
 from __future__ import annotations
 
 import math

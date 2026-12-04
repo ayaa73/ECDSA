@@ -1,8 +1,8 @@
 """Hash messages and files before ECDSA signs or verifies them (P3).
 
 ECDSA does not use the raw message directly.  It hashes the message and turns
-the digest into an integer ``e``.  If the digest is longer than the bit length
-of the curve order ``n``, SEC 1 says to keep the *leftmost* bits.
+the digest into an integer e.  If the digest is longer than the bit length
+of the curve order n, SEC 1 says to keep the *leftmost* bits.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def _digest_to_int(digest: bytes, n: int) -> tuple[int, int]:
     removed_bits = max(0, digest_bits - order_bits)
 
     # This is a right shift because the digest is read as one big-endian
-    # integer.  It keeps the bits on the left; using ``value % n`` here would
+    # integer.  It keeps the bits on the left; using value % n here would
     # be a different operation and would not match ECDSA implementations.
     e = int.from_bytes(digest, "big")
     if removed_bits:
@@ -90,9 +90,9 @@ def hash_message(
     hash_name: str = "sha256",
     trace: "Trace | None" = None,
 ) -> int:
-    """Hash ``msg`` and return the integer ``e`` used by ECDSA.
+    """Hash msg and return the integer e used by ECDSA.
 
-    ``msg`` must already be bytes so the caller makes the text encoding choice
+    msg must already be bytes so the caller makes the text encoding choice
     explicitly (normally UTF-8 in the GUI).
     """
     if not isinstance(msg, bytes):
@@ -108,7 +108,7 @@ def hash_file(
     hash_name: str = "sha256",
     trace: "Trace | None" = None,
 ) -> int:
-    """Hash a file in 64 KiB chunks and return the ECDSA integer ``e``.
+    """Hash a file in 64 KiB chunks and return the ECDSA integer e.
 
     Reading in chunks lets the app sign a large file without loading the whole
     file into memory at once.

@@ -1,6 +1,6 @@
-"""Learn page: the birthday attack on a hash, built one idea at a time (PySide6).
+"""P3 Learn page: the birthday attack on a hash, built one idea at a time (PySide6).
 
-Follows the page contract of the app: ``BirthdayAttackTab(state)``, ``set_curve(curve)``, ``HELP``.
+Follows the page contract of the app: BirthdayAttackTab(state), set_curve(curve), HELP.
 The lesson is about hashing, so it does not depend on the active curve.
 """
 from __future__ import annotations
@@ -46,6 +46,7 @@ def ladder_rows(b: int, m: int):
     p = collision_probability(m, n_out, trace)
     pairs = count_pairs(m)
     # The core trace supplies the intermediate values so this page only presents them.
+    # trace[2] is the lambda step and trace[3] is P(no collision).
     lam = float(trace[2].values["lam"])
     p_none = float(trace[3].values["p_none"])
     rows = [
@@ -61,6 +62,8 @@ def ladder_rows(b: int, m: int):
 
 
 class BirthdayAttackTab(LessonPage):
+    """Interactive P3 lesson showing why short hash outputs collide quickly."""
+
     HELP = ("The birthday attack looks for ANY two messages with the same hash. You hash messages one at a time; "
             "with only N possible digests, a repeat is likely after about 1.18·√N messages, far fewer than N. "
             "Use the ring to watch it happen, and the last section to see what it is often mistaken for.")
@@ -76,6 +79,7 @@ class BirthdayAttackTab(LessonPage):
         self._mistaken_for()
 
     def set_curve(self, curve) -> None:  # the lesson does not depend on the curve
+        """Accept the shared page contract; this hash lesson is independent of the active curve."""
         pass
 
     # ------------------------------------------------------------------ steps 1-7: the idea
@@ -272,6 +276,7 @@ class BirthdayAttackTab(LessonPage):
         self.run_timer.stop()
         self.b_run.setText("▶ Run until collision")
         self.n, self.coll = 0, None
+        # Only the latest rows are kept, so the log stays small during a long run.
         self.lines = deque(maxlen=9)
         while self.coll_host.count():
             w = self.coll_host.takeAt(0).widget()
@@ -314,6 +319,7 @@ class BirthdayAttackTab(LessonPage):
         if prev is None:
             self._info()
             return
+        # Stop here without scrolling the page; the prompt below tells the student where to look.
         self.coll = dict(slot=h)
         self.ring.collide(h)
         self.run_timer.stop()
@@ -338,6 +344,7 @@ class BirthdayAttackTab(LessonPage):
             self.b_run.setText("▶ Run until collision")
             return
         self.b_run.setText("❚❚ Pause")
+        # Hash several messages per tick on larger digests so a run takes roughly 30 ticks.
         self._per = max(1, math.ceil(m50(self.bits.value()) / 30))
         self.run_timer.start(110 if self._per > 1 else 260)
 
@@ -350,6 +357,7 @@ class BirthdayAttackTab(LessonPage):
     def run_trials(self):
         b, alg = self.bits.value(), HASHES[self.alg.currentText()]
         out = trial_counts(b, alg, runs=25)
+        # With 25 runs, index 12 of the sorted list is the median.
         med, th = sorted(out)[12], m50(b)
         self.hist.set_data(out, th)
         self.hist.show()

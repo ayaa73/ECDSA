@@ -1,4 +1,4 @@
-"""Embedded version of the ECDSA signature-verification investigation game."""
+"""Embedded ECDSA signature-verification investigation game (owner: P3)."""
 from __future__ import annotations
 
 import json
@@ -23,6 +23,7 @@ class VerificationGameTab(QWidget):
     def __init__(self, state, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._state = state
+        # The WebEngine view is created on first activation instead of at app startup, since it is slow to start.
         self._view = None
         self._active = False
         self._loaded = False
@@ -32,6 +33,7 @@ class VerificationGameTab(QWidget):
         self._loading = QLabel("Loading verification game…")
         self._loading.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._layout.addWidget(self._loading)
+        # These can fire before the game is opened; _run_javascript ignores them until the page has loaded.
         state.curvesListChanged.connect(self._sync_curves)
         state.signatureChanged.connect(self._sync_hash)
 
@@ -65,12 +67,15 @@ class VerificationGameTab(QWidget):
 
         view = QWebEngineView(self)
         view.page().setBackgroundColor(Qt.GlobalColor.transparent)
+        # The game is a local file but loads its fonts from Google Fonts, so it needs remote access.
         view.settings().setAttribute(
             QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True
         )
         view.setAccessibleName("ECDSA verification investigation game")
         view.loadFinished.connect(self._on_load_finished)
         url = QUrl.fromLocalFile(str(game_path))
+        # embedded=1 switches the HTML to its in-app layout, and autostart=0 holds the intro
+        # until activate() calls startEmbeddedGame().
         url.setQuery(QUrlQuery("embedded=1&autostart=0"))
         view.load(url)
 
@@ -80,6 +85,7 @@ class VerificationGameTab(QWidget):
 
     def _on_load_finished(self, ok: bool) -> None:
         self._loaded = ok
+        # Calls made before loading finished were skipped, so send the current curves and hash now.
         if ok:
             self._sync_curves()
             self.set_curve(self._state.curve)
@@ -89,6 +95,7 @@ class VerificationGameTab(QWidget):
     @staticmethod
     def _curve_payload(curve) -> dict | None:
         """Serialize only the small curves the browser game can enumerate safely."""
+        # 5000 matches the limit the HTML game enforces in setGameCurves.
         if curve is None or curve.p >= 5000:
             return None
         return {
@@ -102,6 +109,7 @@ class VerificationGameTab(QWidget):
         }
 
     def _run_javascript(self, source: str) -> None:
+        # Each call is written as window.fn && window.fn(...) so it does nothing if the hook is missing.
         if self._loaded and self._view is not None:
             self._view.page().runJavaScript(source)
 

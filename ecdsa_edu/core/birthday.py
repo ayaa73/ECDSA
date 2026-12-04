@@ -1,4 +1,4 @@
-"""Birthday-attack arithmetic for the Learn pages (P4).
+"""Birthday-attack arithmetic for the Learn pages (P3).
 
 A birthday attack hashes messages one at a time until two different messages share a digest. This module holds
 the maths and the search, so the GUI only draws results and shows the traces:
@@ -22,14 +22,14 @@ from secrets import token_hex
 from ecdsa_edu.core.hashing import HASHES
 from ecdsa_edu.core.trace import add_step
 
-MAX_SEARCH_BITS = 32  # the search keeps every digest in memory, so keep it classroom-sized
+MAX_SEARCH_BITS = 32  # the search remembers every digest it has seen, so the digest size is capped to keep it fast
 
 
 def truncated_hash(msg: bytes, bits: int, hash_name: str = "sha256") -> int:
-    """The leftmost ``bits`` bits of H(msg), read as an integer.
+    """Return the leftmost bits of H(msg) as an integer.
 
-    This is the same cut ECDSA makes when it turns a digest into e (a right shift of the whole digest), so on a
-    curve whose order n has ``bits`` bits it equals ``hash_message(msg, curve, hash_name)``.
+    ECDSA does the same thing when it turns the hash output into e: it keeps the leftmost bits and drops
+    the rest. So on a curve whose order n has this many bits, the result matches hash_message(msg, curve, hash_name).
     """
     if not isinstance(msg, bytes):
         raise TypeError("msg must be bytes")
@@ -42,14 +42,14 @@ def truncated_hash(msg: bytes, bits: int, hash_name: str = "sha256") -> int:
 
 
 def count_pairs(m: int) -> int:
-    """How many different pairs can be made from m messages: m(m - 1) / 2."""
+    """Number of different pairs that can be made from m messages: m(m - 1) / 2."""
     if not isinstance(m, int) or isinstance(m, bool) or m < 0:
         raise ValueError("m must be a non-negative integer")
     return m * (m - 1) // 2
 
 
 def collision_probability(m: int, outputs: int, trace=None) -> float:
-    """P(at least one collision) among m samples of N = ``outputs`` equally likely values."""
+    """Probability of at least one collision when m samples are drawn from N equally likely outputs."""
     if not isinstance(outputs, int) or isinstance(outputs, bool) or outputs < 1:
         raise ValueError("the number of possible outputs N must be a positive integer")
     pairs = count_pairs(m)
@@ -75,13 +75,13 @@ def fifty_percent_point(outputs: int, trace=None) -> float:
 
 
 def fifty_percent_log2(outputs: int) -> float:
-    """log2 of the 50% point, so huge values can be written as a power of two (e.g. 2^128.2)."""
+    """log2 of the 50% point, so huge values can be shown as a power of two, like 2^128.2."""
     return 0.5 * (math.log2(2 * math.log(2)) + math.log2(outputs))
 
 
 @dataclass(frozen=True)
 class SearchStep:
-    """One hashed message: ``earlier`` is (message, index) of an earlier message with the same digest, if any."""
+    """One hashed message. "earlier" holds the (message, index) of an earlier message with the same digest, or None."""
 
     index: int
     message: str
@@ -90,7 +90,7 @@ class SearchStep:
 
 
 class CollisionSearch:
-    """Hash brand-new messages one at a time until two share a digest of ``bits`` bits."""
+    """Hashes new messages one at a time until two of them share the same truncated digest."""
 
     def __init__(self, bits: int, hash_name: str = "sha256", prefix: str = "Memo"):
         """Check the settings and start with no messages seen."""
@@ -102,12 +102,14 @@ class CollisionSearch:
         self._seen: dict[int, tuple[str, int]] = {}
 
     def step(self, trace=None) -> SearchStep:
-        """Hash one new message and report whether its digest was seen before."""
+        """Hash one new teaching message and report whether its digest has appeared before."""
         self.count += 1
-        # The counter and random hex keep every message different from the earlier ones.
+        # The counter keeps messages distinct within one run, and the random suffix
+        # makes each run land on a different collision.
         message = f"{self.prefix} {self.count}·{token_hex(3)}"
         digest = truncated_hash(message.encode(), self.bits, self.hash_name)
         earlier = self._seen.get(digest)
+        # Only the first message for each digest is stored, so a collision points back to it.
         if earlier is None:
             self._seen[digest] = (message, self.count)
         add_step(trace, "Hash a new message", "digest = leftmost b bits of H(message)",
@@ -116,7 +118,7 @@ class CollisionSearch:
         return SearchStep(self.count, message, digest, earlier)
 
     def run_to_collision(self) -> SearchStep:
-        """Keep hashing until two messages share a digest; return that step."""
+        """Keep hashing new messages until the first collision is found."""
         while True:
             result = self.step()
             if result.earlier is not None:
@@ -124,7 +126,7 @@ class CollisionSearch:
 
 
 def trial_counts(bits: int, hash_name: str = "sha256", runs: int = 25) -> list[int]:
-    """How many messages each of ``runs`` independent searches needed before its first collision."""
+    """Runs several independent searches and records how many messages each one needed to find a collision."""
     if not isinstance(runs, int) or isinstance(runs, bool) or runs < 1:
         raise ValueError("runs must be a positive integer")
     out = []

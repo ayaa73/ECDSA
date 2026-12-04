@@ -5,7 +5,7 @@ An educational desktop application for the **Elliptic Curve Digital Signature Al
 
 Every piece of elliptic-curve math is implemented from scratch in pure Python, and the GUI
 shows the math step by step: pick a curve, create keys, sign a message, verify the signature,
-and watch what goes wrong when a nonce is reused.
+and explore nonce reuse and birthday hash collisions.
 
 > **For teaching only.** The code is not constant-time and key files are not encrypted.
 > Do not use it to protect real data.
@@ -15,12 +15,12 @@ and watch what goes wrong when a nonce is reused.
 | Page | What you can do | Owner |
 |---|---|---|
 | Keys | Generate / type a private key and copy it (it is never saved), watch `Q = d·G`, save and load the public key, export a self-signed X.509 certificate | Serena Soubra |
-| Sign | Hash (SHA-512 by default) and sign messages or files (max 10 MB), with the full trace | Mira Faraj |
+| Sign | Hash (SHA-512 by default) and sign messages or files (max 10 MB) with a deterministic RFC 6979, random or manual nonce, export fixed-width hex or DER signatures, and step through every calculation in the TraceViewer | Mira Faraj |
 | Verify | Verify signatures with a public key or an X.509 certificate, with the full trace | Aya Halawi |
 | Curve Explorer | Explore curves, point addition and scalar multiplication | Maria Bou Khalil |
 | Learn ECDSA | Guided walkthrough of the whole signature story, one step per page, with "Go deeper" theory, the classic pitfalls, a quiz and a glossary | Aya Halawi (frame) + everyone's pages |
-| Attack Demo | Recover the private key from two signatures that reused a nonce | Aya Halawi |
-| Verification Game | Solve a signed-threat case by testing suspects' public keys (full screen) | Mira Faraj |
+| Attack Demo | Explore nonce reuse step by step and run an interactive birthday-collision experiment | Mira Faraj + Aya Halawi |
+| Verification Game | Solve a multicurve signed-threat case by testing suspects' public keys with the real verification logic | Mira Faraj |
 | Pirate Adventure | Sail to the treasure by computing a public key and signing a map on toy-17 | Serena Soubra |
 | Key Collision | Recover k and d from two signatures that share a nonce | Maria Bou Khalil |
 
@@ -92,6 +92,7 @@ ecdsa_edu/
     trace.py  field.py  curve.py  curves_registry.py        Maria Bou Khalil
     types.py  keys.py  key_io.py                             Serena Soubra
     hashing.py  rfc6979.py  sign.py  sig_encoding.py         Mira Faraj
+    birthday.py                                               Mira Faraj
     verify.py  attacks.py                                    Aya Halawi
   gui/                     PySide6 - no math, only calls into core
     app.py  main_window.py  app_state.py                     Serena Soubra
@@ -100,7 +101,9 @@ ecdsa_edu/
     tabs/      curve_explorer_tab.py                         Maria Bou Khalil
                keys_tab.py  custom_curve_dialog.py           Serena Soubra
                sign_tab.py                                   Mira Faraj
-               verify_tab.py  attack_tab.py                  Aya Halawi
+               verify_tab.py                                 Aya Halawi
+               attack_tab.py  attack_lessons/                Mira Faraj + Aya Halawi
+    games/     verification_game_tab.py  case_file_*.html     Mira Faraj
     learn/     wizard.py                                     Aya Halawi
                pages_curve.py / _keys / _sign / _verify      Maria / Serena / Mira / Aya
                reading/*.html  ("Go deeper" theory)          each owner
@@ -189,5 +192,5 @@ All four members contributed equally.
 |---|---|
 | Maria Bou Khalil | Curves and point arithmetic, Key Collision game |
 | Serena Soubra | Keys, application shell, custom-curve dialog, packaging, Pirate Adventure game |
-| Mira Faraj | Hashing and signing, TraceViewer, Verification Game |
-| Aya Halawi | Verification and nonce-reuse attack, bug fixes and frontend issues |
+| Mira Faraj | Hashing, RFC 6979, signing and signature encoding, Sign tab, TraceViewer, birthday-attack backend and lesson, nonce-reuse lesson, Verification Game |
+| Aya Halawi | Verification core and GUI, nonce-reuse recovery core, Learn framework, report assembly, bug fixes and frontend issues |
